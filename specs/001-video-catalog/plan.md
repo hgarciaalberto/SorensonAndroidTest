@@ -107,8 +107,13 @@ single { ApiKeyInterceptor(BuildConfig.PEXELS_API_KEY) }
 single { OkHttpClient.Builder().addInterceptor(get<ApiKeyInterceptor>())
              .addInterceptor(get<HttpLoggingInterceptor>()).build() }          // shared with Coil
 single { Json { ignoreUnknownKeys = true } }                                    // AC-12
-single { Retrofit.Builder().baseUrl(BuildConfig.PEXELS_BASE_URL).client(get())
-             .addConverterFactory(get<Json>().asConverterFactory(...)).build() }
+single {
+    Retrofit.Builder().baseUrl(BuildConfig.PEXELS_BASE_URL).client(get())
+        .addConverterFactory(
+            // NOT json.asConverterFactory(...) — see the note below.
+            KotlinSerializationConverterFactory.create(get<Json>(), "application/json".toMediaType()),
+        ).build()
+}
 single { get<Retrofit>().create(PexelsApi::class.java) }
 
 // di/DataModule.kt
@@ -124,6 +129,25 @@ viewModelOf(::DetailViewModel)
 **Koin is deliberately absent from the unit tests.** Constructor injection means
 `CatalogViewModel(FakeVideoRepository())` is enough — no `startKoin`, no test module graph. The
 one Koin-aware check is a `checkModules()`-style smoke test that the graph resolves.
+
+### ⚠️ Retrofit 3 converter — verified against the jar, not recalled
+
+Retrofit 3's **first-party** `com.squareup.retrofit2:converter-kotlinx-serialization` does **not**
+ship the `Json.asConverterFactory(MediaType)` extension function. That extension belongs to the
+**third-party** `com.jakewharton.retrofit:retrofit2-kotlinx-serialization-converter`, which this
+project does not depend on. Unpacking the 3.0.0 jar shows only:
+
+```
+retrofit2.converter.kotlinx.serialization.KotlinSerializationConverterFactory
+    static Converter.Factory create(StringFormat, MediaType)
+    static Converter.Factory create(BinaryFormat, MediaType)
+retrofit2.converter.kotlinx.serialization.Factory        // the Converter.Factory itself
+```
+
+So the call is `KotlinSerializationConverterFactory.create(json, "application/json".toMediaType())`.
+Writing the more familiar `json.asConverterFactory(...)` compiles in most people's muscle memory
+and fails here — worth knowing before a timed session, since the error is an unresolved-reference
+on a line that looks correct in every tutorial written against Retrofit 2.
 
 ---
 
