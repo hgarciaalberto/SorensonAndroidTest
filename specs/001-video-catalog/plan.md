@@ -83,7 +83,7 @@ harness template does not apply. Grouping is by architectural layer.)*
 | `screens/catalog/CatalogScreen.kt` | stateful, `koinViewModel()` + `collectAsStateWithLifecycle()` | 01–03 |
 | `screens/catalog/CatalogContent.kt` | stateless + `@Preview` per state | 01–03 |
 | `screens/detail/DetailUiState.kt` | sealed, `Content` carries `playbackUrl` | 05–08 |
-| `screens/detail/DetailViewModel.kt` | reads id from `SavedStateHandle.toRoute()` | 05–08 |
+| `screens/detail/DetailViewModel.kt` | takes `videoId: Int` as a constructor parameter | 05–08 |
 | `screens/detail/VideoDetailScreen.kt` / `VideoDetailContent.kt` | stateless + previews | 05–08 |
 | `components/VideoRow.kt` | thumbnail (Coil) + duration + author, 48dp min target | 02 |
 | `components/ErrorRetry.kt` / `LoadingIndicator.kt` | shared states | 03, 08 |
@@ -129,6 +129,20 @@ viewModelOf(::DetailViewModel)
 **Koin is deliberately absent from the unit tests.** Constructor injection means
 `CatalogViewModel(FakeVideoRepository())` is enough — no `startKoin`, no test module graph. The
 one Koin-aware check is a `checkModules()`-style smoke test that the graph resolves.
+
+### Correction: `DetailViewModel` takes `videoId`, not a `SavedStateHandle`
+
+This plan originally said the detail ViewModel would read its id from
+`SavedStateHandle.toRoute<Route.VideoDetail>()`. That was **wrong** and is corrected above.
+
+`toRoute()` on a `SavedStateHandle` pulls `Bundle` and the navigation runtime into the ViewModel,
+which makes it un-constructible in a plain JVM test and forces Robolectric — directly
+contradicting §1b, the constraint the whole test strategy rests on. The id is therefore an
+ordinary constructor parameter, injected by Koin with `parametersOf(videoId)`.
+
+AC-04 is unaffected: it requires the *destination* to read `toRoute<Route.VideoDetail>()`, and the
+nav graph still does exactly that before handing the plain `Int` to the ViewModel. The framework
+coupling stays in the navigation layer, where it belongs.
 
 ### ⚠️ Retrofit 3 converter — verified against the jar, not recalled
 
