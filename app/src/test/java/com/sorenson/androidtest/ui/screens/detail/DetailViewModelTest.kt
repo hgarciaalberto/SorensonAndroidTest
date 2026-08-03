@@ -2,7 +2,11 @@ package com.sorenson.androidtest.ui.screens.detail
 
 import app.cash.turbine.test
 import com.sorenson.androidtest.domain.model.VideoQuality
+import com.sorenson.androidtest.domain.usecase.BuildPlaybackOptions
+import com.sorenson.androidtest.domain.usecase.DecoderSize
+import com.sorenson.androidtest.domain.usecase.SelectInitialRendition
 import com.sorenson.androidtest.domain.usecase.SelectPlaybackFile
+import com.sorenson.androidtest.domain.usecase.VideoDecoderCapabilities
 import com.sorenson.androidtest.domain.util.AppResult
 import com.sorenson.androidtest.domain.util.VideoError
 import com.sorenson.androidtest.testing.FakeVideoRepository
@@ -32,11 +36,22 @@ class DetailViewModelTest {
     private val repository = FakeVideoRepository()
     private val selectPlaybackFile = SelectPlaybackFile()
 
-    private fun viewModel(videoId: Int = TestVideos.EUCALYPTUS_ID): DetailViewModel =
+    /**
+     * Spec 003 added the quality ladder and the device-capability filter. The default here reports
+     * *unknown* capabilities, which by AC-04 falls back to the spec 001 rule — so every assertion
+     * below still describes spec 001 behaviour unchanged.
+     */
+    private fun viewModel(
+        videoId: Int = TestVideos.EUCALYPTUS_ID,
+        capabilities: VideoDecoderCapabilities = VideoDecoderCapabilities { null },
+    ): DetailViewModel =
         DetailViewModel(
             videoId = videoId,
             repository = repository,
             selectPlaybackFile = selectPlaybackFile,
+            buildPlaybackOptions = BuildPlaybackOptions(),
+            selectInitialRendition = SelectInitialRendition(),
+            decoderCapabilities = capabilities,
         )
 
     @Test
@@ -235,6 +250,86 @@ class DetailViewModelTest {
 
                 // Then the same safe outcome: an error state, never a broken player surface
                 assertTrue("expected Error but was $state", state is DetailUiState.Error)
+
+                cancelAndIgnoreRemainingEvents()
+            }
+        }
+
+    // ---- Spec 003 additions ----
+
+    @Test
+    fun `AC-03 the initial rendition respects what this device can decode`() =
+        runTest {
+            // Given a device whose decoder tops out at 1280x720, and the captured five renditions
+            repository.videoResult = AppResult.Success(TestVideos.video(files = TestVideos.capturedEucalyptusFiles()))
+            val viewModel = viewModel(capabilities = { DecoderSize(1280, 720) })
+
+            viewModel.uiState.test {
+                // When the detail finishes loading
+                assertEquals(DetailUiState.Loading, awaitItem())
+                val content = awaitItem() as DetailUiState.Content
+
+                // Then playback does not start on the 1080x1920 stream this device would fail on
+                assertEquals(720, content.initialRendition?.width)
+                assertNotEquals(1080, content.initialRendition?.width)
+
+                cancelAndIgnoreRemainingEvents()
+            }
+        }
+
+    @Test
+    fun `AC-01 every playable rendition is exposed so the user can change quality`() =
+        runTest {
+            // Given the captured five renditions
+            repository.videoResult = AppResult.Success(TestVideos.video(files = TestVideos.capturedEucalyptusFiles()))
+            val viewModel = viewModel()
+
+            viewModel.uiState.test {
+                assertEquals(DetailUiState.Loading, awaitItem())
+                val content = awaitItem() as DetailUiState.Content
+
+                // Then all five are offered, best first, and the starting one is among them
+                assertEquals(5, content.renditions.size)
+                assertEquals(listOf(1080, 720, 540, 360, 240), content.renditions.map { it.width })
+                assertTrue(content.initialRenditionIndex in content.renditions.indices)
+
+                cancelAndIgnoreRemainingEvents()
+            }
+        }
+
+    @Test
+    fun `AC-08 the content carries the source aspect ratio, which is portrait for pexels videos`() =
+        runTest {
+            // Given the captured portrait video
+            repository.videoResult = AppResult.Success(TestVideos.video(width = 1080, height = 1920))
+            val viewModel = viewModel()
+
+            viewModel.uiState.test {
+                assertEquals(DetailUiState.Loading, awaitItem())
+                val content = awaitItem() as DetailUiState.Content
+
+                // Then the ratio is the video's own, not the 16:9 that stretched it in spec 001
+                assertEquals(1080f / 1920f, content.aspectRatio, 0.0001f)
+                assertEquals("9:16", content.aspectRatioLabel)
+                assertTrue("a portrait video must not report a landscape ratio", content.aspectRatio < 1f)
+
+                cancelAndIgnoreRemainingEvents()
+            }
+        }
+
+    @Test
+    fun `AC-15 the content exposes the author profile url for the metadata list`() =
+        runTest {
+            // Given a video whose author has a profile URL
+            repository.videoResult = AppResult.Success(TestVideos.video())
+            val viewModel = viewModel()
+
+            viewModel.uiState.test {
+                assertEquals(DetailUiState.Loading, awaitItem())
+                val content = awaitItem() as DetailUiState.Content
+
+                // Then it reaches the UI rather than being dropped by the mapper
+                assertEquals("https://www.pexels.com/@cup-of-couple", content.authorUrl)
 
                 cancelAndIgnoreRemainingEvents()
             }

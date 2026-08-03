@@ -2,6 +2,7 @@ package com.sorenson.androidtest.ui.screens.catalog
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -15,7 +16,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.sorenson.androidtest.R
 import com.sorenson.androidtest.domain.util.VideoError
@@ -23,6 +23,7 @@ import com.sorenson.androidtest.ui.components.EmptyState
 import com.sorenson.androidtest.ui.components.ErrorState
 import com.sorenson.androidtest.ui.components.LoadingState
 import com.sorenson.androidtest.ui.components.VideoRow
+import com.sorenson.androidtest.ui.theme.Dimens
 import com.sorenson.androidtest.ui.theme.SorensonTheme
 import org.koin.androidx.compose.koinViewModel
 
@@ -72,15 +73,19 @@ fun CatalogContent(
                     EmptyState(Modifier.padding(innerPadding))
                 } else {
                     LazyColumn(
-                        modifier = Modifier.fillMaxSize(),
+                        // consumeWindowInsets + contentPadding is the pattern the Google
+                        // edge-to-edge skill prescribes: the Scaffold insets are applied exactly
+                        // once, so padding is never doubled, and the list still scrolls under the
+                        // system bars instead of stopping short of them.
+                        modifier = Modifier.fillMaxSize().consumeWindowInsets(innerPadding),
                         contentPadding =
                             PaddingValues(
-                                start = 16.dp,
-                                end = 16.dp,
-                                top = innerPadding.calculateTopPadding() + 16.dp,
-                                bottom = innerPadding.calculateBottomPadding() + 16.dp,
+                                start = Dimens.ScreenMargin,
+                                end = Dimens.ScreenMargin,
+                                top = innerPadding.calculateTopPadding() + Dimens.ScreenMargin,
+                                bottom = innerPadding.calculateBottomPadding() + Dimens.ScreenMargin,
                             ),
-                        verticalArrangement = Arrangement.spacedBy(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(Dimens.ItemSpacing),
                     ) {
                         items(state.items, key = { it.id }) { item ->
                             VideoRow(item = item, onClick = { onVideoClick(item.id) })
@@ -98,12 +103,20 @@ private val previewItems =
             thumbnailUrl = "https://images.pexels.com/videos/6963395/thumbnail.jpeg",
             authorName = "Cup of  Couple",
             formattedDuration = "0:07",
+            resolutionLabel = "1080x1920",
+            bestQualityLabel = "HD",
+            aspectRatioLabel = "9:16",
+            renditionCount = 5,
         ),
         CatalogItemUi(
             id = 5386411,
             thumbnailUrl = "https://images.pexels.com/videos/5386411/thumbnail.jpeg",
             authorName = "cottonbro studio",
             formattedDuration = "1:35",
+            resolutionLabel = "2160x4096",
+            bestQualityLabel = "UHD",
+            aspectRatioLabel = "135:256",
+            renditionCount = 7,
         ),
     )
 

@@ -3,8 +3,12 @@ package com.sorenson.androidtest.ui.screens.detail
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.sorenson.androidtest.domain.model.Video
+import com.sorenson.androidtest.domain.model.VideoDimensions
 import com.sorenson.androidtest.domain.repository.VideoRepository
+import com.sorenson.androidtest.domain.usecase.BuildPlaybackOptions
+import com.sorenson.androidtest.domain.usecase.SelectInitialRendition
 import com.sorenson.androidtest.domain.usecase.SelectPlaybackFile
+import com.sorenson.androidtest.domain.usecase.VideoDecoderCapabilities
 import com.sorenson.androidtest.domain.util.AppResult
 import com.sorenson.androidtest.domain.util.DurationFormatter
 import com.sorenson.androidtest.domain.util.VideoError
@@ -26,6 +30,9 @@ class DetailViewModel(
     private val videoId: Int,
     private val repository: VideoRepository,
     private val selectPlaybackFile: SelectPlaybackFile,
+    private val buildPlaybackOptions: BuildPlaybackOptions,
+    private val selectInitialRendition: SelectInitialRendition,
+    private val decoderCapabilities: VideoDecoderCapabilities,
 ) : ViewModel() {
     private val _uiState = MutableStateFlow<DetailUiState>(DetailUiState.Loading)
     val uiState: StateFlow<DetailUiState> = _uiState.asStateFlow()
@@ -59,14 +66,25 @@ class DetailViewModel(
      * binding a player to nothing would show a permanently black surface with no explanation.
      */
     private fun Video.toContentOrError(): DetailUiState {
-        val playable = selectPlaybackFile(files) ?: return DetailUiState.Error(NoPlayableRendition)
+        val renditions = buildPlaybackOptions(files)
+        if (renditions.isEmpty()) return DetailUiState.Error(NoPlayableRendition)
+
+        // Which rendition to *start* on: the spec 001 rule, narrowed by what this device's decoder
+        // can actually handle. selectPlaybackFile is still the fallback inside that use case.
+        val initial = selectInitialRendition(files, decoderCapabilities) ?: selectPlaybackFile(files)
+        val initialIndex = renditions.indexOfFirst { it.id == initial?.id }.coerceAtLeast(0)
+
         return DetailUiState.Content(
             videoId = id,
             authorName = author.name,
+            authorUrl = author.url,
             formattedDuration = DurationFormatter.format(durationSeconds),
             // Source resolution, deliberately independent of which file playback selected.
             resolution = "${width}x$height",
-            playbackUrl = playable.link,
+            aspectRatioLabel = VideoDimensions.ratioLabel(width, height),
+            aspectRatio = VideoDimensions.aspectRatio(width, height),
+            renditions = renditions,
+            initialRenditionIndex = initialIndex,
         )
     }
 

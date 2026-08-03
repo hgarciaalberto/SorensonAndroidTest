@@ -45,5 +45,8 @@ private fun VideoFileDto.toDomainOrNull(): VideoFile? {
         width = fileWidth,
         height = fileHeight,
         link = link,
+        // Parsed by the DTO since spec 001 and previously discarded; the detail screen shows them.
+        fps = fps,
+        sizeBytes = size,
     )
 }

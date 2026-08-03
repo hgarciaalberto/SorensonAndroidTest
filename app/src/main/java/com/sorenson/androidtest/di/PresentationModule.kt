@@ -1,6 +1,10 @@
 package com.sorenson.androidtest.di
 
+import com.sorenson.androidtest.data.device.AndroidVideoDecoderCapabilities
+import com.sorenson.androidtest.domain.usecase.BuildPlaybackOptions
+import com.sorenson.androidtest.domain.usecase.SelectInitialRendition
 import com.sorenson.androidtest.domain.usecase.SelectPlaybackFile
+import com.sorenson.androidtest.domain.usecase.VideoDecoderCapabilities
 import com.sorenson.androidtest.ui.screens.catalog.CatalogViewModel
 import com.sorenson.androidtest.ui.screens.detail.DetailViewModel
 import org.koin.core.module.dsl.factoryOf
@@ -18,8 +22,20 @@ import org.koin.dsl.module
 val presentationModule =
     module {
         factoryOf(::SelectPlaybackFile)
+        factoryOf(::BuildPlaybackOptions)
+        factoryOf(::SelectInitialRendition)
+        // Android implementation of the domain capability port; asks MediaCodecList what this
+        // device's H.264 decoders can actually handle before a stream is chosen.
+        single<VideoDecoderCapabilities> { AndroidVideoDecoderCapabilities() }
         viewModelOf(::CatalogViewModel)
         viewModel { parameters ->
-            DetailViewModel(videoId = parameters.get(), repository = get(), selectPlaybackFile = get())
+            DetailViewModel(
+                videoId = parameters.get(),
+                repository = get(),
+                selectPlaybackFile = get(),
+                buildPlaybackOptions = get(),
+                selectInitialRendition = get(),
+                decoderCapabilities = get(),
+            )
         }
     }

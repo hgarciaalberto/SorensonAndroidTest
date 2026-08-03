@@ -14,4 +14,11 @@ data class VideoFile(
     val width: Int,
     val height: Int,
     val link: String,
-)
+    /** Frames per second, or `null` when the API omitted it. Shown on the detail screen. */
+    val fps: Double? = null,
+    /** File size in bytes, or `null` when the API omitted it. */
+    val sizeBytes: Long? = null,
+) {
+    /** `"1080x1920"`, the label used wherever a rendition is described. */
+    val resolutionLabel: String get() = "${width}x$height"
+}
