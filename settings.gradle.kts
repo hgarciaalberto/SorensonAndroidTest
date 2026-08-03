@@ -22,5 +22,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "Sorenson Android(Test"
+rootProject.name = "SorensonAndroidTest"
 include(":app")
