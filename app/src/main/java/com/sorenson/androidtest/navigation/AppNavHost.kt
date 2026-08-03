@@ -7,8 +7,8 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
-import com.sorenson.androidtest.ui.screens.detail.DetailScreen
-import com.sorenson.androidtest.ui.screens.home.HomeScreen
+import com.sorenson.androidtest.ui.screens.catalog.CatalogScreen
+import com.sorenson.androidtest.ui.screens.detail.VideoDetailScreen
 
 /**
  * Navigation graph of the application.
@@ -24,22 +24,21 @@ fun AppNavHost(
 ) {
     NavHost(
         navController = navController,
-        startDestination = Route.Home,
+        startDestination = Route.Catalog,
         modifier = modifier,
     ) {
-        composable<Route.Home> {
-            HomeScreen(
-                onItemClick = { itemId, title ->
-                    navController.navigate(Route.Detail(itemId = itemId, title = title))
-                },
+        composable<Route.Catalog> {
+            CatalogScreen(
+                onVideoClick = { videoId -> navController.navigate(Route.VideoDetail(videoId)) },
             )
         }
 
-        composable<Route.Detail> { backStackEntry ->
-            val detail = backStackEntry.toRoute<Route.Detail>()
-            DetailScreen(
-                itemId = detail.itemId,
-                title = detail.title,
+        composable<Route.VideoDetail> { backStackEntry ->
+            // The destination is the only place that touches the navigation runtime: it resolves the
+            // route here and hands the ViewModel a plain Int.
+            val detail = backStackEntry.toRoute<Route.VideoDetail>()
+            VideoDetailScreen(
+                videoId = detail.videoId,
                 onBack = navController::navigateUp,
             )
         }

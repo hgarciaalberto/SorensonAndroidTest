@@ -10,12 +10,13 @@ import kotlinx.serialization.Serializable
  * Read them back inside a destination with `navBackStackEntry.toRoute<Route>()`.
  */
 sealed interface Route {
+    /** Catalog of popular videos. Start destination. */
     @Serializable
-    data object Home : Route
+    data object Catalog : Route
 
+    /** Detail and playback for a single video. */
     @Serializable
-    data class Detail(
-        val itemId: String,
-        val title: String,
+    data class VideoDetail(
+        val videoId: Int,
     ) : Route
 }
