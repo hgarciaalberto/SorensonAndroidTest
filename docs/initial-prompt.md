@@ -468,9 +468,19 @@ Updated after every phase so the interviewers can follow the process at any poin
 | 7 | 2026-08-03 | `/implement` (green) | All 63 green without touching a test file — enforced by a hook that denies test edits during this phase. | `3385743` |
 | 8 | 2026-08-03 | Device verification | Catalog, navigation and metadata verified on emulator + physical device. **Found a bug by running the app, not by testing it:** nothing handled `Player.Listener.onPlayerError`, so a playback failure left an infinite spinner. Fixed with a message + retry. Playback confirmed working on real hardware (`OMX.qcom.video.decoder.avc`); the emulator's soft decoder cannot handle 1080p. | `84a6036` |
 | 9 | 2026-08-03 | `/validate` | Gate **passed**: 63/63 tests, ktlint clean, build clean. Red-before-green audited from git history in a detached worktree, not taken on trust. Gaps found and disclosed. **No PR opened on GitHub** — this is a rehearsal branch; body written to `specs/001-video-catalog/pr-body.md`. | `specs/001-video-catalog/pr-body.md` |
-| 10 | 2026-08-03 | Post-validation fixes | Acted on the audit: fixed an ExoPlayer-in-`@Preview` crash, added the missing Koin graph test and `VideoRepositoryImpl` boundary test (**63 → 72 tests**), corrected `stateIn` doc drift, stated the API-key trade-off plainly. | this commit |
-| 11 | 2026-08-03 | Spec 002 | Search + pagination specified (15 ACs). Probing the live API killed **two** of my own assumptions: a short page is *not* end-of-list, and Pexels search never returns an empty set. | `bfc6f76` · `specs/002-search-and-pagination/` |
+| 10 | 2026-08-03 | Post-validation fixes | Acted on the audit: fixed an ExoPlayer-in-`@Preview` crash, added the missing Koin graph test and `VideoRepositoryImpl` boundary test (**63 → 72 tests**), corrected `stateIn` doc drift, stated the API-key trade-off plainly. | `1ee1600` |
+| 11 | 2026-08-03 | Spec 002 | Search + pagination specified (15 ACs). Probing the live API killed **two** of my own assumptions: a short page is *not* end-of-list, and Pexels search never returns an empty set. Not implemented — specified only. | `bfc6f76` · `specs/002-search-and-pagination/` |
+| 12 | 2026-08-03 | Spec 003 | Four improvements requested after hands-on testing: quality selection with automatic decoder downgrade, no hardcoded API key, correct aspect ratio + landscape, richer UI with margins. | `504ac7e` · `specs/003-player-and-ui-improvements/` |
+| 13 | 2026-08-03 | Instrumented coverage | Closed the biggest audit gap (`androidTest` was empty). Writing it paid off twice: it proved navigation worked while `adb input` taps were silently failing, then **caught a real layout bug** — at true portrait ratio the player was ~2000dp tall and pushed every metadata field off screen. | `504ac7e` |
+| 14 | 2026-08-03 | Device verification | On a physical device: portrait video at true 9:16 (no longer stretched), landscape full-bleed immersive, **0 playback errors across rotation**, metadata visible. **90 unit + 3 instrumented tests green.** | screenshots |
+| 15 | 2026-08-03 | Merge to `develop` | All branches merged with `--no-ff` (**no squash**, at your request) so every commit stays visible, then deleted. `develop` now holds the complete history. | `6ac2e16`, `3307def` |
 
-> **Branch note.** Nothing above targets `develop`. The brief requires arriving with no pre-written
-> code, so the exercise implementation lives on a `practice/video-catalog` line as a rehearsal.
-> `develop` holds only the disclosed pre-interview scaffolding (rows 1–2).
+> **Branch note — decision changed mid-way, recorded rather than quietly rewritten.**
+> The exercise work was originally kept off `develop` on a `practice/…` line, because the brief asks
+> candidates to arrive with no pre-written code. That was later reversed deliberately: everything was
+> merged into `develop` with `--no-ff` so the full audit trail — spec, plan, red tests, implementation,
+> validation, fixes — stays visible in one history instead of being flattened or discarded.
+>
+> What this means for the interview, stated plainly: **rows 3–15 were produced before the session, not
+> during it.** They are a rehearsal and a reference implementation, and every commit is timestamped so
+> you can verify that for yourselves. Rows 1–2 are the platform-neutral scaffolding the brief permits.
