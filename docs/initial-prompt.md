@@ -81,27 +81,41 @@ Adds **this document only**. No production code, no dependency changes.
 
 ### Stage B — `chore/project-scaffolding` (branched on top of Stage A)
 Platform-neutral scaffolding that any modern Android exercise would need, so that interview time
-is spent on the actual problem instead of plumbing:
+is spent on the actual problem instead of plumbing. **No business logic** — the demo screens exist
+only to prove the navigation wiring and will be replaced by the exercise.
 
-| # | Change |
-|---|---|
-| 1 | Create `develop` branch from `main` (GitFlow) |
-| 2 | Fix `rootProject.name` → `SorensonAndroidTest` |
-| 3 | Java 11 → 17 |
-| 4 | ktlint (`org.jlleitschuh.gradle.ktlint`) + `.editorconfig` |
-| 5 | Kotlin + Compose compiler plugin + `kotlinx-serialization` plugin |
-| 6 | Compose BOM, Material 3, `activity-compose`, `lifecycle-viewmodel-compose`, `ui-tooling(-preview)` |
-| 7 | `MainActivity` (`ComponentActivity` + `enableEdgeToEdge()` + `setContent`) registered in the manifest |
-| 8 | Material 3 theme: `Color.kt`, `Type.kt`, `Theme.kt` (light + dark + dynamic color) |
-| 9 | **Type-safe navigation**: `@Serializable` routes, `composable<Route>`, `toRoute<Route>()`, plus two demo screens (`Home` → `Detail(id, title)`) proving argument passing, each with `@Preview` |
-| 10 | Test stack: JUnit4 + `kotlinx-coroutines-test` + Turbine + `compose-ui-test-junit4` |
-| 11 | Project `CLAUDE.md` with the **Android Guardrails** (real build/test commands, test stack, package layout, English-only rule, "KMP rules are void") |
+| # | Change | Status |
+|---|---|---|
+| 1 | `develop` branch created from `main` (GitFlow) | done |
+| 2 | `rootProject.name` fixed → `SorensonAndroidTest` | done |
+| 3 | Java 11 → 17 | done |
+| 4 | ktlint (`org.jlleitschuh.gradle.ktlint` 14.2.0) + `.editorconfig` | done |
+| 5 | Compose compiler + `kotlinx-serialization` plugins (Kotlin 2.4.10) | done |
+| 6 | Compose BOM 2026.06.01, Material 3, `activity-compose`, lifecycle-compose, `ui-tooling(-preview)` | done |
+| 7 | `MainActivity` (`ComponentActivity` + `enableEdgeToEdge()` + `setContent`) registered in the manifest | done |
+| 8 | Material 3 theme: `Color.kt`, `Type.kt`, `Theme.kt` (light + dark + dynamic colour) | done |
+| 9 | **Type-safe navigation**: `@Serializable` routes, `composable<Route>`, `toRoute<Route>()`, plus `Home` → `Detail(itemId, title)` demo screens proving argument passing, each with `@Preview` | done |
+| 10 | Test stack: JUnit4 + `kotlinx-coroutines-test` + Turbine + `compose-ui-test-junit4`; template example tests replaced by real ones (`RouteTest`, `AppNavHostTest`) | done |
+| 11 | Project `CLAUDE.md` with the **Android Guardrails** (real build/test commands, test stack, package layout, English-only rule, "KMP rules are void") | done |
 
-> **Status:** Stage A committed. Stage B — see the work log in section 7 for what actually landed.
+**Two decisions worth flagging:**
+
+- **AGP 9 ships built-in Kotlin**, so `org.jetbrains.kotlin.android` is deliberately *not* applied.
+  Only the Compose and serialization compiler plugins are added on top. (Source: the Google
+  `agp-9-upgrade` skill, `migrate-to-built-in-kotlin` guide.)
+- **`org.gradle.configuration-cache` was turned off.** ktlint-gradle 14.2.0 is not
+  configuration-cache compatible with Gradle 9 — its task types serialize a `Project` reference,
+  so `ktlintCheck` / `ktlintFormat` fail outright when it is on. This is a single-module project,
+  so the configuration phase is cheap. The alternative (dropping the lint gate) was worse.
 
 **Dependency versions are never guessed.** This project runs ahead of the model's training data
-(AGP 9.2.1, Gradle 9.6.1, `compileSdk 37`), so every version is resolved at the time of writing
-from Google Maven or from a reference `libs.versions.toml` fetched via the `gh` CLI.
+(AGP 9.2.1, Gradle 9.6.1, `compileSdk 37.1`), so every version was resolved from Google Maven and
+Maven Central metadata at the time of writing, not recalled.
+
+**Verified on this machine:** `assembleDebug` succeeds · `testDebugUnitTest` green (3 tests) ·
+`ktlintCheck` clean · `connectedDebugAndroidTest` green on a Pixel 8 Pro emulator (API 37) — the
+navigation test proves `Home → Detail("1", "First item")` delivers both arguments to the
+destination.
 
 ---
 
@@ -446,7 +460,7 @@ Updated after every phase so the interviewers can follow the process at any poin
 | # | Date | Phase | What was done | Artifact / commit |
 |---|---|---|---|---|
 | 1 | 2026-08-03 | Prep — Stage A | Audited the generated skeleton, my local Claude configuration and the `kmp-sdd-harness` plugins; wrote this document | `feature/claude-setup` → `docs/initial-prompt.md` |
-| 2 | | Prep — Stage B | Project scaffolding (ktlint, Java 17, Compose, MainActivity, Material 3 theme, type-safe navigation, test stack, project `CLAUDE.md`) | `chore/project-scaffolding` |
+| 2 | 2026-08-03 | Prep — Stage B | Project scaffolding: ktlint, Java 17, Compose BOM, `MainActivity`, Material 3 theme, type-safe navigation with arguments, test stack, project `CLAUDE.md`. Build + unit tests + ktlint + instrumented navigation test all green. | `chore/project-scaffolding` |
 | 3 | | Kickoff | Exercise statement received; understanding summarised | |
 | 4 | | `/spec` | | `specs/001-<slug>/spec.md` |
 | 5 | | `/test` | | |
