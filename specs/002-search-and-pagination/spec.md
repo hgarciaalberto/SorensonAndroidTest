@@ -350,30 +350,54 @@ a tappable row.
 
 | AC | Test(s) | Red before implementing? |
 |----|---------|--------------------------|
-| AC-01 | (test pending) | pending |
-| AC-02 | (test pending) | pending |
-| AC-03 | (test pending) | pending |
-| AC-04 | (test pending) | pending |
-| AC-05 | (test pending) | pending |
-| AC-06 | (test pending) | pending |
-| AC-07 | (test pending) | pending |
-| AC-08 | (test pending) | pending |
-| AC-08b | (test pending) | pending |
-| AC-09 | (test pending) | pending |
-| AC-10 | (test pending) | pending |
-| AC-11 | (test pending) | pending |
-| AC-12 | (test pending) | pending |
-| AC-13 | (test pending) | pending |
-| AC-14 | (test pending) | pending |
+| AC-01 | `CatalogSearchTest › typing a word within the debounce window issues exactly one search` | yes |
+| AC-02 | `CatalogSearchTest › a search replaces the catalog…`, `› every request carries the explicit page size` | yes |
+| AC-03 | `CatalogSearchTest › clearing the query restores the popular catalog` | yes |
+| AC-04 | `CatalogSearchTest › a whitespace only query never reaches the search endpoint` | yes |
+| AC-05 | `CatalogPaginationTest › reaching the end requests the next page and appends it` | yes |
+| AC-06 | `CatalogPaginationTest › the next page is built from the page parameter, never from next_page` | yes |
+| AC-07 | `CatalogPaginationTest › paging stops once total_results has been reached` | yes |
+| AC-08 | `CatalogPaginationTest › a short page does NOT end pagination` | yes |
+| AC-08b | `CatalogPaginationTest › a page with zero items ends pagination and keeps what is on screen` | yes |
+| AC-09 | `CatalogPaginationTest › only one page request is in flight at a time` | yes |
+| AC-10 | `CatalogPaginationTest › a failing page keeps the existing results…`, `› a failing FIRST page is still a full-screen error` | yes |
+| AC-11 | `CatalogPaginationTest › retrying a failed page clears the inline error and appends` | yes |
+| AC-12 | `CatalogSearchTest › an empty result set is an empty content state, not an error` | yes |
+| AC-13 | `CatalogPaginationTest › a video repeated across pages appears only once` | yes |
+| AC-14 | `CatalogSearchTest › changing the query resets paging back to page one` | yes |
+
+Red-before-green: all 25 new tests were committed failing with
+`kotlin.NotImplementedError` in `aa633b7`, before the implementation in `3e09c96`.
 
 ---
 
-## Questions for the human gate
+## Found only by running it — three bugs the tests could not have caught
 
-1. **Debounce window.** 300 ms assumed. Confirm, or prefer 500 ms to be gentler on the quota?
-2. **Search scope.** Search replaces the catalog entirely (assumed). The alternative is a separate
-   search screen, which would need a second route and its own ViewModel.
-3. **`per_page`.** 20 for both endpoints, overriding the search default of 15, so paging arithmetic
-   is uniform. Confirm.
-4. **De-duplication policy.** Keep the **first** occurrence of a repeated id (assumed), rather than
-   letting a later page overwrite an earlier entry.
+Recorded because they are the most useful part of this spec.
+
+1. **`Int` overflow on Pexels ids.** The search request returned **HTTP 200** and the app still
+   showed *"the server sent something this app could not read"*. The payload contains a
+   `user.id` of **2 148 225 362**, larger than `Int.MAX_VALUE` (2 147 483 647). Every id is now
+   `Long` end to end. Note the trap: probing the API with `curl` and Python **cannot** find this,
+   because Python integers are arbitrary-precision — only decoding into the actual Kotlin DTO
+   reveals it. The offending payload is committed as a fixture and asserted on.
+
+2. **The search field wiped itself while typing.** It rendered `Content.query`, which only changes
+   once a request completes, so each keystroke was overwritten by the previous still-loading value:
+   typing "ocean" issued a search for "o" and then fell back to popular. The raw text is now its own
+   `StateFlow`, separate from *"the query these results belong to"*.
+
+3. **`quality: null` rendered a literal "UNKNOWN" badge.** Common in real search results. The label
+   now falls back to the resolution — 4K / 1080p / 720p.
+
+---
+
+## Decisions taken
+
+1. **Debounce 300 ms** — collapses ordinary typing into one request without feeling laggy, and
+   protects the 25 000/month quota. Injected, so tests drive it on a virtual clock.
+2. **Search replaces the catalog** rather than living on its own screen: one list, one ViewModel,
+   one paging implementation shared by both endpoints.
+3. **`per_page = 20` on both endpoints**, overriding the search default of 15, so the paging
+   arithmetic is uniform. Asserted by a test.
+4. **De-duplication keeps the first occurrence**, so positions stay stable as pages arrive.
