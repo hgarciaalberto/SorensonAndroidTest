@@ -363,9 +363,9 @@ and author are real text, never baked into an image. The retry action is a label
 
 **Security / privacy.** No user data, no analytics, no persistence in this spec.
 
-**Open assumptions** (flagged, see gate questions below): duration format is `m:ss`; the detail
-screen re-fetches by id rather than reusing the list item; the displayed resolution is that of the
-selected playback file.
+**Settled assumptions** (resolved at the gate, see the decisions section below): duration format is
+`m:ss`; the detail screen re-fetches by id rather than reusing the list item; the displayed
+resolution is the video's **source** `width`/`height`, not that of the selected playback file.
 
 ---
 
