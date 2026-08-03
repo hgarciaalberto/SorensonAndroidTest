@@ -32,4 +32,18 @@ class RouteTest {
         // Then it resolves back to the same object
         assertEquals(Route.Catalog, restored)
     }
+
+    @Test
+    fun `AC-04 the detail route carries the video id and nothing else`() {
+        // Given the destination opened when a catalog row is tapped
+        val route = Route.VideoDetail(videoId = 6963395)
+
+        // When the route is serialized the way Navigation Compose serializes it
+        val encoded = json.encodeToString(route)
+
+        // Then the id is the only payload travelling between destinations: no video object, no
+        // thumbnail URL, no author. The detail screen re-fetches by id, which is what gives it its
+        // own loading and error states.
+        assertEquals("""{"videoId":6963395}""", encoded)
+    }
 }

@@ -371,33 +371,51 @@ resolution is the video's **source** `width`/`height`, not that of the selected 
 
 ## Traceability
 
-Candidate test locations for the `/test` phase (JVM unless noted):
+Written in the `/test` phase. **63 JVM tests, 56 red** — every failure is a `kotlin.NotImplementedError`
+raised by a production `TODO()`, none is a compilation error. Run with `./gradlew :app:testDebugUnitTest`.
 
-- `app/src/test/.../domain/PlaybackFileSelectorTest.kt` — AC-09, AC-10
-- `app/src/test/.../domain/DurationFormatterTest.kt` — AC-02, AC-06
-- `app/src/test/.../data/remote/PexelsErrorMapperTest.kt` (MockWebServer) — AC-11
-- `app/src/test/.../data/remote/PexelsApiParsingTest.kt` (MockWebServer + real fixtures) — AC-12, AC-13
-- `app/src/test/.../ui/screens/catalog/CatalogViewModelTest.kt` (Turbine + fake repo) — AC-01, AC-02, AC-03
-- `app/src/test/.../ui/screens/detail/DetailViewModelTest.kt` (Turbine + fake repo) — AC-05, AC-06, AC-07, AC-08, AC-10
-- `app/src/test/.../ui/VideoErrorMessageTest.kt` — AC-11
-- `app/src/androidTest/.../CatalogScreenTest.kt` — AC-02, AC-03, AC-04
-- `app/src/androidTest/.../VideoDetailScreenTest.kt` — AC-07, AC-08
+Test files, all under `app/src/test/java/com/sorenson/androidtest/`:
+
+| File | Tests | ACs | Technique |
+|---|---|---|---|
+| `domain/DurationFormatterTest.kt` | 5 | 02, 06 | pure; boundaries 0 / 7 / 59 / 60 / 95 / 3600 |
+| `domain/SelectPlaybackFileTest.kt` | 13 | 09, 10 | pure; duplicate-tier trap + captured file ordering |
+| `data/remote/PexelsErrorMapperTest.kt` | 15 | 11 | MockWebServer for HTTP, stubbed throwables for transport |
+| `data/remote/PexelsApiParsingTest.kt` | 10 | 12, 13 | MockWebServer + fixtures captured from the live API |
+| `ui/screens/catalog/CatalogViewModelTest.kt` | 5 | 01, 02, 03 | Turbine + `FakeVideoRepository` |
+| `ui/screens/detail/DetailViewModelTest.kt` | 8 | 05, 06, 07, 08, 10 | Turbine + `FakeVideoRepository` |
+| `ui/VideoErrorMessageTest.kt` | 4 | 11 | every variant → distinct non-zero resource + `domain` has no `R` |
+| `navigation/RouteTest.kt` | 3 | 04 | route contract (2 pre-existing + 1 added) |
+
+Support code (test-only, fully implemented): `testing/FakeVideoRepository.kt` (hand-written, records
+calls, can hold a request open), `testing/MainDispatcherRule.kt`, `testing/Fixtures.kt`,
+`testing/TestVideos.kt`, `testing/SourceTree.kt`.
 
 | AC | Test(s) covering it | Red before implementing? |
 |----|---------------------|---------------------------|
-| AC-01 | (test pending) | pending |
-| AC-02 | (test pending) | pending |
-| AC-03 | (test pending) | pending |
-| AC-04 | (test pending) | pending |
-| AC-05 | (test pending) | pending |
-| AC-06 | (test pending) | pending |
-| AC-07 | (test pending) | pending |
-| AC-08 | (test pending) | pending |
-| AC-09 | (test pending) | pending |
-| AC-10 | (test pending) | pending |
-| AC-11 | (test pending) | pending |
-| AC-12 | (test pending) | pending |
-| AC-13 | (test pending) | pending |
+| AC-01 | `CatalogViewModelTest` › *AC-01 the catalog emits Loading first while the popular videos request is in flight* | yes — `NotImplementedError` |
+| AC-02 | `CatalogViewModelTest` › *AC-02 the catalog exposes one item per video with thumbnail author and formatted duration*, *AC-02 an empty page produces empty content rather than an error* · `DurationFormatterTest` › *AC-02 seven seconds renders as 0-07…*, *AC-02 ninety five seconds renders as 1-35* | yes — `NotImplementedError` |
+| AC-03 | `CatalogViewModelTest` › *AC-03 a failing catalog surfaces the typed error*, *AC-03 retry moves the catalog from Error through Loading to Content* | yes — `NotImplementedError` |
+| AC-04 | `RouteTest` › *AC-04 the detail route carries the video id and nothing else* | **no — green**: `Route.kt` is pre-existing scaffolding. The navigation act itself (tap row → `Route.VideoDetail(6963395)`) is deferred to `androidTest/CatalogNavigationTest`, written in `/implement` |
+| AC-05 | `DetailViewModelTest` › *AC-05 the detail emits Loading first while the request is in flight* | yes — `NotImplementedError` |
+| AC-06 | `DetailViewModelTest` › *AC-06 the detail exposes author formatted duration and the source resolution*, *AC-06 the displayed resolution is the source one and not that of the played file* · `DurationFormatterTest` › 3 boundary tests | yes — `NotImplementedError` |
+| AC-07 | `DetailViewModelTest` › *AC-07 the content exposes the playback url of the file the selector returns* | yes — `NotImplementedError`. The Media3 surface and the "no external Intent" clause are deferred to `androidTest/VideoDetailScreenTest` |
+| AC-08 | `DetailViewModelTest` › *AC-08 a failing detail surfaces the typed error*, *AC-08 retry re-requests the same video id and recovers to Content* | yes — `NotImplementedError` |
+| AC-09 | `SelectPlaybackFileTest` › 8 tests (largest hd wins, first-hd is *not* returned, uhd rejected, determinism, order independence, captured 5-file payload, unknown tier below sd, id tie-break) | yes — `NotImplementedError` |
+| AC-10 | `SelectPlaybackFileTest` › 5 tests (lone sd, smallest uhd, empty list, no mp4, non-mp4 discarded) · `DetailViewModelTest` › *AC-10 a video with no playable file becomes an error state…*, *AC-10 a video whose files are all non mp4…* | yes — `NotImplementedError` |
+| AC-11 | `PexelsErrorMapperTest` › 15 tests, one per row of the failure table · `VideoErrorMessageTest` › *every variant resolves to a non zero string resource*, *no two variants share the same resource*, *the same variant always maps to the same resource* | yes — `NotImplementedError`. The 4th test, *the domain layer never references R*, is a green architecture guard (source scan) |
+| AC-12 | `PexelsApiParsingTest` › *the popular videos payload parses into the paginated wrapper*, *the detail payload parses as a bare video object with no wrapper*, *a payload with null full_res and avg_color and an empty tags list parses*, *an unknown extra JSON field does not break deserialization*, *a parsed video dto maps onto the domain model* | yes — `NotImplementedError`. The two error-body tests (*an error body that omits message parses with a null message*, *the real 400 error body parses and keeps its code*) are green: `PexelsErrorDto` is a pure `@Serializable` declaration with `message: String? = null`, so it has no `TODO()` to fail on |
+| AC-13 | `PexelsApiParsingTest` › *the popular request carries the Authorization header with the configured key*, *the detail request carries the header and hits the doubled videos segment* | yes — `NotImplementedError`. The clause *"the key is never hardcoded in a source file"* is a green source-scan guard |
+
+### Deferred to `/implement` (instrumented, `app/src/androidTest/`)
+
+Criteria that genuinely need a rendered hierarchy cannot be red before the screens exist, so they are
+written alongside them with `createAndroidComposeRule<MainActivity>()`:
+
+- `CatalogNavigationTest` — AC-02 (the row *displays* thumbnail, duration and author), AC-03 (the
+  retry button is on screen and clickable), AC-04 (tapping a row navigates carrying the id).
+- `VideoDetailScreenTest` — AC-07 (a Media3 player surface is bound to `playbackUrl`, and no external
+  Intent is fired), AC-08 (the detail retry button).
 
 ---
 
