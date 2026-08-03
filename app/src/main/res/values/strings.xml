@@ -27,5 +27,6 @@
     <string name="error_server">The video service is having problems. Try again shortly.</string>
     <string name="error_serialization">The server sent something this app could not read.</string>
     <string name="error_unknown">Something went wrong.</string>
+    <string name="player_preview_placeholder">Player preview</string>
     <string name="error_playback">This video could not be played on this device.</string>
 </resources>

@@ -20,9 +20,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -58,6 +60,13 @@ fun VideoPlayer(
     url: String,
     modifier: Modifier = Modifier,
 ) {
+    // The IDE preview renderer has no real MediaCodec, so building an ExoPlayer there throws or
+    // hangs and every preview of a screen containing a player renders red. Draw a stand-in instead.
+    if (LocalInspectionMode.current) {
+        PlayerPreviewPlaceholder(modifier)
+        return
+    }
+
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
 
@@ -130,6 +139,21 @@ fun VideoPlayer(
     }
 }
 
+/** Stand-in drawn instead of a real player when rendering inside the IDE preview. */
+@Composable
+private fun PlayerPreviewPlaceholder(modifier: Modifier = Modifier) {
+    Box(
+        modifier = modifier.background(Color.Black),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text = stringResource(R.string.player_preview_placeholder),
+            style = MaterialTheme.typography.labelLarge,
+            color = Color.White,
+        )
+    }
+}
+
 /** Shown over the surface when playback itself fails, as opposed to the metadata request failing. */
 @Composable
 private fun PlaybackErrorOverlay(onRetry: () -> Unit) {
@@ -147,5 +171,13 @@ private fun PlaybackErrorOverlay(onRetry: () -> Unit) {
         TextButton(onClick = onRetry) {
             Text(stringResource(R.string.action_retry))
         }
+    }
+}
+
+@Preview(name = "Playback error overlay", showBackground = true)
+@Composable
+private fun PreviewPlaybackErrorOverlay() {
+    Box(modifier = Modifier.background(Color.Black)) {
+        PlaybackErrorOverlay(onRetry = {})
     }
 }

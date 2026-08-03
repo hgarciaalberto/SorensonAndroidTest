@@ -132,9 +132,12 @@ app/src/main/java/com/sorenson/androidtest/
 
 - **Clean Architecture** (3 layers) + **MVVM**. Repository interface in `domain/`, implementation
   in `data/`.
-- **State**: `MutableStateFlow` → exposed `StateFlow`, `.stateIn(viewModelScope,
-  SharingStarted.WhileSubscribed(5_000), initial)`, collected with `collectAsStateWithLifecycle()`.
-  UI state as a sealed interface (`Loading` / `Success` / `Error`).
+- **State**: `MutableStateFlow` → exposed via `asStateFlow()`, collected with
+  `collectAsStateWithLifecycle()`. UI state as a sealed interface (`Loading` / `Content` / `Error`).
+  Use `.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), initial)` **only when there
+  is a genuine cold upstream flow to share** (a Room query, a DataStore flow). The ViewModels here
+  drive state imperatively from `suspend` repository calls, so there is no upstream to share and
+  `stateIn` would add ceremony without behaviour.
 - **State hoisting**: the stateful `…Screen` collects from the ViewModel; the stateless content
   composable takes state + lambdas. No `runBlocking` or `GlobalScope` in production code.
 - **Navigation is type-safe**: `@Serializable` routes in `navigation/Route.kt`, declared with

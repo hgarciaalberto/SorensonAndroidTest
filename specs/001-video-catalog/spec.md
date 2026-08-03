@@ -359,7 +359,14 @@ resources are released on dispose so leaving the detail screen cannot leak a cod
 and author are real text, never baked into an image. The retry action is a labelled button.
 
 **Networking.** Base URL and key come from `BuildConfig` (already generated). The
-`HttpLoggingInterceptor` is debug-only. No secret is ever committed in a source file.
+`HttpLoggingInterceptor` is debug-only.
+
+**On the API key, stated plainly rather than glossed.** No key appears in any `.kt` file, and there
+is a test that scans `src/main` and fails if one does (AC-13). The key *is* committed in
+`app/build.gradle.kts` as the fallback used when `local.properties` has no `PEXELS_API_KEY`. That is
+a deliberate trade-off for this exercise — the key is published in the brief itself, and the
+fallback keeps a fresh clone buildable with no local setup. In a real product there would be no
+fallback and the build would fail instead.
 
 **Security / privacy.** No user data, no analytics, no persistence in this spec.
 
@@ -371,51 +378,92 @@ resolution is the video's **source** `width`/`height`, not that of the selected 
 
 ## Traceability
 
-Written in the `/test` phase. **63 JVM tests, 56 red** — every failure is a `kotlin.NotImplementedError`
-raised by a production `TODO()`, none is a compilation error. Run with `./gradlew :app:testDebugUnitTest`.
+**Verified at `/validate`, from git history — not from the author's word.**
 
-Test files, all under `app/src/test/java/com/sorenson/androidtest/`:
+Method: the branch was checked out at `9d3ca22` (`test: add red tests for all 13 acceptance criteria`)
+in a detached worktree and `./gradlew :app:testDebugUnitTest` was run there. Result:
 
-| File | Tests | ACs | Technique |
+```
+63 tests completed, 56 failed          # at 9d3ca22, before any production code
+all 56 failures: kotlin.NotImplementedError   # 0 compilation errors
+```
+
+At `HEAD` (`84a6036`) the same 63 tests are green. Every test file was introduced at `9d3ca22` or
+earlier (`git log --diff-filter=A`), and neither `3385743` (`feat:`) nor `84a6036` (`fix:`) touches a
+single file under `app/src/test/` — the implementation commits could not have bent a test to fit.
+
+| File | Tests | ACs | Red at `9d3ca22` |
 |---|---|---|---|
-| `domain/DurationFormatterTest.kt` | 5 | 02, 06 | pure; boundaries 0 / 7 / 59 / 60 / 95 / 3600 |
-| `domain/SelectPlaybackFileTest.kt` | 13 | 09, 10 | pure; duplicate-tier trap + captured file ordering |
-| `data/remote/PexelsErrorMapperTest.kt` | 15 | 11 | MockWebServer for HTTP, stubbed throwables for transport |
-| `data/remote/PexelsApiParsingTest.kt` | 10 | 12, 13 | MockWebServer + fixtures captured from the live API |
-| `ui/screens/catalog/CatalogViewModelTest.kt` | 5 | 01, 02, 03 | Turbine + `FakeVideoRepository` |
-| `ui/screens/detail/DetailViewModelTest.kt` | 8 | 05, 06, 07, 08, 10 | Turbine + `FakeVideoRepository` |
-| `ui/VideoErrorMessageTest.kt` | 4 | 11 | every variant → distinct non-zero resource + `domain` has no `R` |
-| `navigation/RouteTest.kt` | 3 | 04 | route contract (2 pre-existing + 1 added) |
+| `domain/DurationFormatterTest.kt` | 5 | 02, 06 | 5 / 5 |
+| `domain/SelectPlaybackFileTest.kt` | 13 | 09, 10 | 13 / 13 |
+| `data/remote/PexelsErrorMapperTest.kt` | 15 | 11 | 15 / 15 |
+| `data/remote/PexelsApiParsingTest.kt` | 10 | 12, 13 | 7 / 10 |
+| `ui/screens/catalog/CatalogViewModelTest.kt` | 5 | 01, 02, 03 | 5 / 5 |
+| `ui/screens/detail/DetailViewModelTest.kt` | 8 | 05, 06, 07, 08, 10 | 8 / 8 |
+| `ui/VideoErrorMessageTest.kt` | 4 | 11 | 3 / 4 |
+| `navigation/RouteTest.kt` | 3 | 04 | 0 / 3 |
+| **Total** | **63** | | **56 / 63** |
+
+The 7 tests that were already green at `9d3ca22` are, by name, all and only these — none of them is
+a behavioural assertion on code written afterwards:
+
+| Test | Why it was green |
+|---|---|
+| `PexelsApiParsingTest` › *AC-12 an error body that omits message parses with a null message* | `PexelsErrorDto` is a pure `@Serializable` declaration with `message: String? = null`; it has no `TODO()` to fail on |
+| `PexelsApiParsingTest` › *AC-12 the real 400 error body parses and keeps its code* | same |
+| `PexelsApiParsingTest` › *AC-13 the api key is never written into a production source file* | source-scan guard, not a behaviour |
+| `VideoErrorMessageTest` › *AC-11 the domain layer never references R* | architecture guard (source scan) |
+| `RouteTest` › *AC-04 the detail route carries the video id and nothing else* | `Route.kt` is disclosed pre-interview scaffolding (`c9de125`), predating this spec |
+| `RouteTest` › *video detail route survives a serialization round trip* | pre-existing (`2063fe3`) |
+| `RouteTest` › *catalog route is a singleton destination* | pre-existing (`2063fe3`) |
+
+### AC ↔ test
+
+| AC | Test(s) covering it | Red before implementing? |
+|----|---------------------|--------------------------|
+| AC-01 | `CatalogViewModelTest` › *AC-01 the catalog emits Loading first while the popular videos request is in flight* | **yes** — `NotImplementedError` |
+| AC-02 | `CatalogViewModelTest` › *AC-02 the catalog exposes one item per video with thumbnail author and formatted duration*, *AC-02 an empty page produces empty content rather than an error* · `DurationFormatterTest` › *AC-02 seven seconds renders as 0-07 with the seconds zero padded*, *AC-02 ninety five seconds renders as 1-35* | **yes** — 4 / 4 red |
+| AC-03 | `CatalogViewModelTest` › *AC-03 a failing catalog surfaces the typed error*, *AC-03 retry moves the catalog from Error through Loading to Content* | **yes** — 2 / 2 red |
+| AC-04 | `RouteTest` › *AC-04 the detail route carries the video id and nothing else* | **NO — green from the start.** `Route.kt` is pre-existing scaffolding. See the gap below: the navigation *act* is not covered by any test |
+| AC-05 | `DetailViewModelTest` › *AC-05 the detail emits Loading first while the request is in flight* | **yes** |
+| AC-06 | `DetailViewModelTest` › *AC-06 the detail exposes author formatted duration and the source resolution*, *AC-06 the displayed resolution is the source one and not that of the played file* · `DurationFormatterTest` › *AC-06 the minute boundary renders as 0-59 and 1-00 either side*, *AC-06 a zero duration renders as 0-00 rather than as an empty string*, *AC-06 an hour renders as 60-00 because minutes are not capped at sixty* | **yes** — 5 / 5 red |
+| AC-07 | `DetailViewModelTest` › *AC-07 the content exposes the playback url of the file the selector returns* | **yes** — for the URL contract only. The Media3 surface and the "no external Intent" clause are **untested** |
+| AC-08 | `DetailViewModelTest` › *AC-08 a failing detail surfaces the typed error*, *AC-08 retry re-requests the same video id and recovers to Content* | **yes** — 2 / 2 red |
+| AC-09 | `SelectPlaybackFileTest` › *AC-09 the largest hd file wins over the first file tagged hd*, *the first file whose quality is hd is not returned*, *a uhd file is not returned when an hd file exists because the tier is capped at hd*, *selecting twice from the same list returns the same file*, *the result does not depend on the order of the candidates*, *the captured five file payload resolves to the hd 1080x1920 stream*, *an unrecognised quality ranks below sd*, *within the winning tier ties on pixel area are broken by the lowest id* | **yes** — 8 / 8 red |
+| AC-10 | `SelectPlaybackFileTest` › *AC-10 a lone sd file is returned*, *the smallest uhd file is returned when every candidate is above hd*, *an empty file list returns null*, *a list without a single mp4 returns null*, *non mp4 renditions are discarded before ranking* · `DetailViewModelTest` › *AC-10 a video with no playable file becomes an error state instead of a blank player*, *AC-10 a video whose files are all non mp4 becomes an error state* | **yes** — 7 / 7 red |
+| AC-11 | `PexelsErrorMapperTest` › 15 tests, one per row of the failure table (`an unknown host maps to NoInternet`, `a refused connection maps to NoInternet`, `a socket timeout maps to Timeout`, `HTTP 401 maps to Unauthorized`, `HTTP 403 maps to Unauthorized as well`, `HTTP 404 with the real error body maps to NotFound`, `HTTP 400 maps to BadRequest carrying the code of the error body`, `HTTP 429 maps to RateLimited carrying the x-ratelimit-reset header`, `HTTP 429 without the reset header…`, `HTTP 429 with an unparseable reset header…`, `HTTP 500 maps to Server carrying the status code`, `HTTP 503 …`, `a truncated JSON body maps to Serialization`, `an unclassified status maps to Unknown with a description`, `no exception ever escapes the mapper`) · `VideoErrorMessageTest` › *every VideoError variant resolves to a non zero string resource*, *no two VideoError variants share the same string resource*, *the same variant always maps to the same resource regardless of its payload* | **yes** — 18 / 18 red. The 4th `VideoErrorMessageTest`, *the domain layer never references R*, is a green architecture guard by design |
+| AC-12 | `PexelsApiParsingTest` › *the popular videos payload parses into the paginated wrapper*, *the detail payload parses as a bare video object with no wrapper*, *a payload with null full_res and avg_color and an empty tags list parses*, *an unknown extra JSON field does not break deserialization*, *a parsed video dto maps onto the domain model* | **yes** — 5 / 5 red. The two error-body tests are green by design (`PexelsErrorDto` had no `TODO()`) |
+| AC-13 | `PexelsApiParsingTest` › *the popular request carries the Authorization header with the configured key*, *the detail request carries the header and hits the doubled videos segment* | **yes** — 2 / 2 red. *the api key is never written into a production source file* is a green source-scan guard |
+
+### Known coverage gaps — disclosed, not hidden
+
+The `/test` phase deferred five UI-bound clauses to instrumented tests
+(`androidTest/CatalogNavigationTest`, `androidTest/VideoDetailScreenTest`).
+**Those tests were never written.** `app/src/androidTest/` is empty. The clauses below are therefore
+verified by **manual device testing only** (catalog + navigation + playback confirmed on a physical
+device; playback fails on the emulator's `c2.goldfish.h264.decoder` soft decoder, which is an
+emulator limit, not an app defect):
+
+| AC | Uncovered clause |
+|---|---|
+| AC-02 | *"the rendered row displays the thumbnail, the formatted duration and the author name"* |
+| AC-03 | *"a retry action is offered to the user"* — asserted on state, not on a rendered button |
+| AC-04 | *"the app navigates to `Route.VideoDetail(6963395)`"* and *"the destination reads the id back through `toRoute`"*. `RouteTest` only proves the route's serialized shape. **AC-04 is the one criterion with no red-before-green evidence and no behavioural test.** |
+| AC-07 | *"the detail screen renders a Media3 player surface bound to that URL"*, *"no Intent to an external player or browser"* |
+| AC-08 | *"a retry action is offered to the user"* — same as AC-03 |
+
+Two further pieces of production code have **no automated test at all**:
+
+- **`VideoRepositoryImpl`** — the `try/catch` boundary that turns a `Throwable` into an `AppResult`,
+  including the deliberate `CancellationException` re-throw. `PexelsErrorMapper` and `PexelsApi` are
+  each tested, but the glue that joins them is not.
+- **The Koin graph.** `plan.md` §3 promised a `checkModules()`-style smoke test. It does not exist;
+  `koin-test-junit4` is on the classpath and unused. A broken binding is a runtime crash that
+  nothing in the suite would catch.
 
 Support code (test-only, fully implemented): `testing/FakeVideoRepository.kt` (hand-written, records
 calls, can hold a request open), `testing/MainDispatcherRule.kt`, `testing/Fixtures.kt`,
 `testing/TestVideos.kt`, `testing/SourceTree.kt`.
-
-| AC | Test(s) covering it | Red before implementing? |
-|----|---------------------|---------------------------|
-| AC-01 | `CatalogViewModelTest` › *AC-01 the catalog emits Loading first while the popular videos request is in flight* | yes — `NotImplementedError` |
-| AC-02 | `CatalogViewModelTest` › *AC-02 the catalog exposes one item per video with thumbnail author and formatted duration*, *AC-02 an empty page produces empty content rather than an error* · `DurationFormatterTest` › *AC-02 seven seconds renders as 0-07…*, *AC-02 ninety five seconds renders as 1-35* | yes — `NotImplementedError` |
-| AC-03 | `CatalogViewModelTest` › *AC-03 a failing catalog surfaces the typed error*, *AC-03 retry moves the catalog from Error through Loading to Content* | yes — `NotImplementedError` |
-| AC-04 | `RouteTest` › *AC-04 the detail route carries the video id and nothing else* | **no — green**: `Route.kt` is pre-existing scaffolding. The navigation act itself (tap row → `Route.VideoDetail(6963395)`) is deferred to `androidTest/CatalogNavigationTest`, written in `/implement` |
-| AC-05 | `DetailViewModelTest` › *AC-05 the detail emits Loading first while the request is in flight* | yes — `NotImplementedError` |
-| AC-06 | `DetailViewModelTest` › *AC-06 the detail exposes author formatted duration and the source resolution*, *AC-06 the displayed resolution is the source one and not that of the played file* · `DurationFormatterTest` › 3 boundary tests | yes — `NotImplementedError` |
-| AC-07 | `DetailViewModelTest` › *AC-07 the content exposes the playback url of the file the selector returns* | yes — `NotImplementedError`. The Media3 surface and the "no external Intent" clause are deferred to `androidTest/VideoDetailScreenTest` |
-| AC-08 | `DetailViewModelTest` › *AC-08 a failing detail surfaces the typed error*, *AC-08 retry re-requests the same video id and recovers to Content* | yes — `NotImplementedError` |
-| AC-09 | `SelectPlaybackFileTest` › 8 tests (largest hd wins, first-hd is *not* returned, uhd rejected, determinism, order independence, captured 5-file payload, unknown tier below sd, id tie-break) | yes — `NotImplementedError` |
-| AC-10 | `SelectPlaybackFileTest` › 5 tests (lone sd, smallest uhd, empty list, no mp4, non-mp4 discarded) · `DetailViewModelTest` › *AC-10 a video with no playable file becomes an error state…*, *AC-10 a video whose files are all non mp4…* | yes — `NotImplementedError` |
-| AC-11 | `PexelsErrorMapperTest` › 15 tests, one per row of the failure table · `VideoErrorMessageTest` › *every variant resolves to a non zero string resource*, *no two variants share the same resource*, *the same variant always maps to the same resource* | yes — `NotImplementedError`. The 4th test, *the domain layer never references R*, is a green architecture guard (source scan) |
-| AC-12 | `PexelsApiParsingTest` › *the popular videos payload parses into the paginated wrapper*, *the detail payload parses as a bare video object with no wrapper*, *a payload with null full_res and avg_color and an empty tags list parses*, *an unknown extra JSON field does not break deserialization*, *a parsed video dto maps onto the domain model* | yes — `NotImplementedError`. The two error-body tests (*an error body that omits message parses with a null message*, *the real 400 error body parses and keeps its code*) are green: `PexelsErrorDto` is a pure `@Serializable` declaration with `message: String? = null`, so it has no `TODO()` to fail on |
-| AC-13 | `PexelsApiParsingTest` › *the popular request carries the Authorization header with the configured key*, *the detail request carries the header and hits the doubled videos segment* | yes — `NotImplementedError`. The clause *"the key is never hardcoded in a source file"* is a green source-scan guard |
-
-### Deferred to `/implement` (instrumented, `app/src/androidTest/`)
-
-Criteria that genuinely need a rendered hierarchy cannot be red before the screens exist, so they are
-written alongside them with `createAndroidComposeRule<MainActivity>()`:
-
-- `CatalogNavigationTest` — AC-02 (the row *displays* thumbnail, duration and author), AC-03 (the
-  retry button is on screen and clickable), AC-04 (tapping a row navigates carrying the id).
-- `VideoDetailScreenTest` — AC-07 (a Media3 player surface is bound to `playbackUrl`, and no external
-  Intent is fired), AC-08 (the detail retry button).
 
 ---
 

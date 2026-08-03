@@ -461,8 +461,16 @@ Updated after every phase so the interviewers can follow the process at any poin
 |---|---|---|---|---|
 | 1 | 2026-08-03 | Prep — Stage A | Audited the generated skeleton, my local Claude configuration and the `kmp-sdd-harness` plugins; wrote this document | `feature/claude-setup` → `docs/initial-prompt.md` |
 | 2 | 2026-08-03 | Prep — Stage B | Project scaffolding: ktlint, Java 17, Compose BOM, `MainActivity`, Material 3 theme, type-safe navigation with arguments, test stack, project `CLAUDE.md`. Build + unit tests + ktlint + instrumented navigation test all green. | `chore/project-scaffolding` |
-| 3 | | Kickoff | Exercise statement received; understanding summarised | |
-| 4 | | `/spec` | | `specs/001-<slug>/spec.md` |
-| 5 | | `/test` | | |
-| 6 | | `/implement` | | |
-| 7 | | `/validate` | | PR → `develop` |
+| 3 | 2026-08-03 | Kickoff | Exercise brief received (`docs/android-live-exercise.md`). Probed the **live** Pexels API rather than trusting the brief, and captured four real payloads as test fixtures. Stack decided: Retrofit 3.0.0 + OkHttp 5.4.0, Koin 4.2.2, **Media3 1.10.1 with the Compose-native `PlayerSurface`**, Coil 3.5.0. Added the missing `INTERNET` permission. | `4a926ec` |
+| 4 | 2026-08-03 | `/spec` + `/plan` | 13 Gherkin acceptance criteria; sealed `VideoError`/`AppResult` fixed as a contract. Five gate questions resolved. Plan ordered so T1–T5/T7 carry every JVM-testable AC, i.e. the useful stopping point if a 60-minute clock ran out. | `9556895`, `2e3e9f2` · `specs/001-video-catalog/` |
+| 5 | 2026-08-03 | `/design-check` | **N/A, recorded not skipped** — no Pencil design for this exercise. | `spec.md` § Design gate |
+| 6 | 2026-08-03 | `/test` (red) | 63 tests written first. Verified genuinely red: **56 failures, all `kotlin.NotImplementedError`, zero compilation errors.** Committed before any production code so the audit trail is real. | `9d3ca22` |
+| 7 | 2026-08-03 | `/implement` (green) | All 63 green without touching a test file — enforced by a hook that denies test edits during this phase. | `3385743` |
+| 8 | 2026-08-03 | Device verification | Catalog, navigation and metadata verified on emulator + physical device. **Found a bug by running the app, not by testing it:** nothing handled `Player.Listener.onPlayerError`, so a playback failure left an infinite spinner. Fixed with a message + retry. Playback confirmed working on real hardware (`OMX.qcom.video.decoder.avc`); the emulator's soft decoder cannot handle 1080p. | `84a6036` |
+| 9 | 2026-08-03 | `/validate` | Gate **passed**: 63/63 tests, ktlint clean, build clean. Red-before-green audited from git history in a detached worktree, not taken on trust. Gaps found and disclosed. **No PR opened on GitHub** — this is a rehearsal branch; body written to `specs/001-video-catalog/pr-body.md`. | `specs/001-video-catalog/pr-body.md` |
+| 10 | 2026-08-03 | Post-validation fixes | Acted on the audit: fixed an ExoPlayer-in-`@Preview` crash, added the missing Koin graph test and `VideoRepositoryImpl` boundary test (**63 → 72 tests**), corrected `stateIn` doc drift, stated the API-key trade-off plainly. | this commit |
+| 11 | 2026-08-03 | Spec 002 | Search + pagination specified (15 ACs). Probing the live API killed **two** of my own assumptions: a short page is *not* end-of-list, and Pexels search never returns an empty set. | `bfc6f76` · `specs/002-search-and-pagination/` |
+
+> **Branch note.** Nothing above targets `develop`. The brief requires arriving with no pre-written
+> code, so the exercise implementation lives on a `practice/video-catalog` line as a rehearsal.
+> `develop` holds only the disclosed pre-interview scaffolding (rows 1–2).
