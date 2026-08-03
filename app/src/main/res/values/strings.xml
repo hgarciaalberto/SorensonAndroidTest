@@ -1,3 +1,13 @@
 <resources>
     <string name="app_name">Sorenson Android Test</string>
+
+    <!-- Home -->
+    <string name="home_title">Home</string>
+
+    <!-- Detail -->
+    <string name="detail_title">Detail</string>
+    <string name="detail_item_id">Item id: %1$s</string>
+
+    <!-- Common actions -->
+    <string name="action_back">Back</string>
 </resources>
