@@ -31,9 +31,9 @@ class CatalogViewModelTest {
     fun `AC-01 the catalog emits Loading first while the popular videos request is in flight`() =
         runTest {
             // Given a popular-videos request that has not answered yet
-            repository.popularResult = AppResult.Success(listOf(TestVideos.video()))
+            repository.setPopular(listOf(TestVideos.video()))
             repository.suspendNextCalls()
-            val viewModel = CatalogViewModel(repository)
+            val viewModel = CatalogViewModel(repository = repository, debounceMillis = 0L)
 
             viewModel.uiState.test {
                 // When the state is collected before the response arrives
@@ -62,8 +62,8 @@ class CatalogViewModelTest {
                     TestVideos.video(id = TestVideos.EUCALYPTUS_ID, durationSeconds = 7, authorName = "Cup of  Couple"),
                     TestVideos.video(id = TestVideos.MONK_ID, durationSeconds = 95, authorName = "cottonbro studio"),
                 )
-            repository.popularResult = AppResult.Success(videos)
-            val viewModel = CatalogViewModel(repository)
+            repository.setPopular(videos)
+            val viewModel = CatalogViewModel(repository = repository, debounceMillis = 0L)
 
             viewModel.uiState.test {
                 // When the catalog finishes loading
@@ -93,8 +93,8 @@ class CatalogViewModelTest {
     fun `AC-02 an empty page produces empty content rather than an error`() =
         runTest {
             // Given the endpoint answers with no videos
-            repository.popularResult = AppResult.Success(emptyList())
-            val viewModel = CatalogViewModel(repository)
+            repository.setPopular(emptyList())
+            val viewModel = CatalogViewModel(repository = repository, debounceMillis = 0L)
 
             viewModel.uiState.test {
                 // When the catalog finishes loading
@@ -112,8 +112,8 @@ class CatalogViewModelTest {
     fun `AC-03 a failing catalog surfaces the typed error`() =
         runTest {
             // Given the popular-videos endpoint fails
-            repository.popularResult = AppResult.Failure(VideoError.Timeout)
-            val viewModel = CatalogViewModel(repository)
+            repository.popularPages[1] = AppResult.Failure(VideoError.Timeout)
+            val viewModel = CatalogViewModel(repository = repository, debounceMillis = 0L)
 
             viewModel.uiState.test {
                 // When the catalog finishes loading
@@ -131,15 +131,15 @@ class CatalogViewModelTest {
     fun `AC-03 retry moves the catalog from Error through Loading to Content`() =
         runTest {
             // Given a catalog that failed
-            repository.popularResult = AppResult.Failure(VideoError.NoInternet)
-            val viewModel = CatalogViewModel(repository)
+            repository.popularPages[1] = AppResult.Failure(VideoError.NoInternet)
+            val viewModel = CatalogViewModel(repository = repository, debounceMillis = 0L)
 
             viewModel.uiState.test {
                 assertEquals(CatalogUiState.Loading, awaitItem())
                 assertEquals(CatalogUiState.Error(VideoError.NoInternet), awaitItem())
 
                 // When the endpoint is healthy again and the retry action is invoked
-                repository.popularResult = AppResult.Success(listOf(TestVideos.video(durationSeconds = 7)))
+                repository.setPopular(listOf(TestVideos.video(durationSeconds = 7)))
                 viewModel.retry()
 
                 // Then the screen goes back through Loading and lands on Content, so the error

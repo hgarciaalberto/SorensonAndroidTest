@@ -4,6 +4,7 @@ import com.sorenson.androidtest.data.remote.PexelsApi
 import com.sorenson.androidtest.data.remote.PexelsErrorMapper
 import com.sorenson.androidtest.data.remote.mapper.toDomain
 import com.sorenson.androidtest.domain.model.Video
+import com.sorenson.androidtest.domain.model.VideoPage
 import com.sorenson.androidtest.domain.repository.VideoRepository
 import com.sorenson.androidtest.domain.util.AppResult
 import kotlinx.coroutines.CancellationException
@@ -19,8 +20,16 @@ class VideoRepositoryImpl(
     private val api: PexelsApi,
     private val errorMapper: PexelsErrorMapper,
 ) : VideoRepository {
-    override suspend fun popularVideos(): AppResult<List<Video>> =
-        request { api.popular(page = FIRST_PAGE, perPage = PAGE_SIZE).videos.map { it.toDomain() } }
+    override suspend fun popularVideos(
+        page: Int,
+        perPage: Int,
+    ): AppResult<VideoPage> = TODO("T2 — implemented in the /implement phase")
+
+    override suspend fun searchVideos(
+        query: String,
+        page: Int,
+        perPage: Int,
+    ): AppResult<VideoPage> = TODO("T2 — implemented in the /implement phase")
 
     override suspend fun video(id: Int): AppResult<Video> = request { api.video(id).toDomain() }
 

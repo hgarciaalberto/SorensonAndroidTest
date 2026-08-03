@@ -1,6 +1,6 @@
 {
-  "phase": "validate",
-  "spec": "001-video-catalog",
+  "phase": "test",
+  "spec": "002-search-and-pagination",
   "project": "SorensonAndroidTest",
-  "branch": "feature/001-video-catalog"
+  "branch": "feature/002-search-and-pagination"
 }

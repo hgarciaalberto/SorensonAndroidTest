@@ -51,14 +51,16 @@ class VideoRepositoryImplTest {
             val repository = repository(FakeApi(onPopular = { page }))
 
             // When popular videos are requested
-            val result = repository.popularVideos()
+            val result = repository.popularVideos(page = 1, perPage = 20)
 
             // Then the dto never escapes: the caller receives domain models
             assertTrue("expected Success but was $result", result is AppResult.Success)
-            val videos = (result as AppResult.Success).data
-            assertEquals(2, videos.size)
-            assertEquals(TestVideos.EUCALYPTUS_ID, videos[0].id)
-            assertEquals("Cup of  Couple", videos[0].author.name)
+            val videoPage = (result as AppResult.Success).data
+            assertEquals(2, videoPage.videos.size)
+            assertEquals(8000, videoPage.totalResults)
+            assertEquals(1, videoPage.page)
+            assertEquals(TestVideos.EUCALYPTUS_ID, videoPage.videos[0].id)
+            assertEquals("Cup of  Couple", videoPage.videos[0].author.name)
         }
 
     @Test
@@ -68,7 +70,7 @@ class VideoRepositoryImplTest {
             val repository = repository(FakeApi(onPopular = { throw UnknownHostException("api.pexels.com") }))
 
             // When popular videos are requested
-            val result = repository.popularVideos()
+            val result = repository.popularVideos(page = 1, perPage = 20)
 
             // Then nothing is thrown and the failure arrives as data
             assertEquals(AppResult.Failure(VideoError.NoInternet), result)
@@ -118,7 +120,7 @@ class VideoRepositoryImplTest {
             // Then cancellation propagates: catching it would leave coroutines running after their
             // scope died, and would report a normal navigation away as a user-facing error
             try {
-                repository.popularVideos()
+                repository.popularVideos(page = 1, perPage = 20)
                 fail("CancellationException must propagate, but the call returned normally")
             } catch (expected: CancellationException) {
                 assertEquals("screen left", expected.message)
