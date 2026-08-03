@@ -8,7 +8,7 @@ import kotlinx.serialization.Serializable
  */
 @Serializable
 data class VideoPictureDto(
-    val id: Int,
+    val id: Long,
     val nr: Int = 0,
     val picture: String,
 )

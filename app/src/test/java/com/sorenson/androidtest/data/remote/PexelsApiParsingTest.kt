@@ -195,6 +195,23 @@ class PexelsApiParsingTest {
         assertTrue("API key hardcoded in: ${offenders.map { it.name }}", offenders.isEmpty())
     }
 
+    @Test
+    fun `AC-12 an id larger than Int MAX_VALUE parses, because Pexels ids overflow Int`() {
+        // Given the captured search response, in which one author's id is 2148225362 — larger than
+        // Int.MAX_VALUE (2147483647). Found by running the app: the request returned HTTP 200 and
+        // the app still showed "the server sent something this app could not read", because the DTO
+        // modelled ids as Int.
+        server.enqueue(jsonResponse(Fixtures.searchOcean))
+
+        // When the search endpoint is requested
+        val page = runBlocking { api().search(query = "ocean", page = 1, perPage = 20) }
+
+        // Then the whole page parses and the oversized id survives intact
+        assertEquals(20, page.videos.size)
+        val oversized = page.videos.map { it.user.id }.first { it > Int.MAX_VALUE.toLong() }
+        assertEquals(2_148_225_362L, oversized)
+    }
+
     private fun api(): PexelsApi =
         PexelsApi.create(
             baseUrl = server.url("/").toString(),

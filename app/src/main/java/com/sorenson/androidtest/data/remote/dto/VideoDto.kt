@@ -13,7 +13,7 @@ import kotlinx.serialization.Serializable
  */
 @Serializable
 data class VideoDto(
-    val id: Int,
+    val id: Long,
     val width: Int,
     val height: Int,
     val duration: Int,

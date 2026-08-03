@@ -55,7 +55,7 @@ import org.koin.core.parameter.parametersOf
  */
 @Composable
 fun VideoDetailScreen(
-    videoId: Int,
+    videoId: Long,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: DetailViewModel = koinViewModel { parametersOf(videoId) },
@@ -195,7 +195,7 @@ private fun MetadataList(
             value = state.renditions.size.toString(),
         )
         if (rendition != null) {
-            MetadataRow(stringResource(R.string.detail_current_quality), rendition.quality.name)
+            MetadataRow(stringResource(R.string.detail_current_quality), rendition.qualityLabel)
             MetadataRow(stringResource(R.string.detail_current_resolution), rendition.resolutionLabel)
             // fps and size are omitted rather than shown as a placeholder when the API did not send
             // them, per AC-15.

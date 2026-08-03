@@ -25,10 +25,23 @@ interface PexelsApi {
         @Query("per_page") perPage: Int,
     ): PexelsPageDto
 
+    /**
+     * Search results, in the **same** paginated wrapper as [popular].
+     *
+     * `perPage` is not optional in practice: omitting it yields 15 results here but 20 on
+     * [popular], which would make the paging arithmetic drift between the two endpoints.
+     */
+    @GET("videos/search")
+    suspend fun search(
+        @Query("query") query: String,
+        @Query("page") page: Int,
+        @Query("per_page") perPage: Int,
+    ): PexelsPageDto
+
     /** A single video, returned as a **bare object** with no wrapper. */
     @GET("videos/videos/{id}")
     suspend fun video(
-        @Path("id") id: Int,
+        @Path("id") id: Long,
     ): VideoDto
 
     companion object {

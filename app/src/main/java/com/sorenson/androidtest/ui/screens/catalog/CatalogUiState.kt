@@ -9,7 +9,7 @@ import com.sorenson.androidtest.domain.util.VideoError
  * ViewModel and unit tested there instead of being re-derived on every recomposition.
  */
 data class CatalogItemUi(
-    val id: Int,
+    val id: Long,
     val thumbnailUrl: String,
     val authorName: String,
     val formattedDuration: String,
@@ -30,8 +30,19 @@ data class CatalogItemUi(
 sealed interface CatalogUiState {
     data object Loading : CatalogUiState
 
+    /**
+     * Results on screen, plus everything paging needs.
+     *
+     * [pageError] deliberately lives **inside** `Content` rather than being the top-level [Error]
+     * state. Replacing a screen full of results with a full-screen error because page 4 timed out
+     * would be a regression; keeping it here makes that impossible to write by accident.
+     */
     data class Content(
         val items: List<CatalogItemUi>,
+        val query: String = "",
+        val isLoadingMore: Boolean = false,
+        val canLoadMore: Boolean = false,
+        val pageError: VideoError? = null,
     ) : CatalogUiState
 
     data class Error(

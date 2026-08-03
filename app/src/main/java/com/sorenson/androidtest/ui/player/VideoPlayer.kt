@@ -246,7 +246,7 @@ private fun BoxScope.QualityControl(
                                 text =
                                     stringResource(
                                         R.string.player_quality_option,
-                                        file.quality.name,
+                                        file.qualityLabel,
                                         file.resolutionLabel,
                                     ),
                                 style =

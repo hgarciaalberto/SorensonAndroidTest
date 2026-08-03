@@ -12,7 +12,7 @@ import kotlinx.serialization.Serializable
  */
 @Serializable
 data class VideoFileDto(
-    val id: Int,
+    val id: Long,
     val quality: String? = null,
     @SerialName("file_type") val fileType: String? = null,
     val width: Int? = null,

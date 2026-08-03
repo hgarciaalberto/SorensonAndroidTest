@@ -99,7 +99,7 @@ class SelectPlaybackFileTest {
         val selected = selectPlaybackFile(files)
 
         // Then the 1080x1920 rendition wins over the 720x1280 one that follows it
-        assertEquals(10253142, selected?.id)
+        assertEquals(10253142L, selected?.id)
         assertEquals(1080, selected?.width)
         assertEquals(1920, selected?.height)
     }

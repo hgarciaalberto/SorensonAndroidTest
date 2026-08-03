@@ -33,14 +33,21 @@ class VideoRepositoryImplTest {
     /** Minimal hand-written stand-in; only the two methods under test are meaningful. */
     private class FakeApi(
         val onPopular: suspend () -> PexelsPageDto = { error("not stubbed") },
-        val onVideo: suspend (Int) -> VideoDto = { error("not stubbed") },
+        val onSearch: suspend (String) -> PexelsPageDto = { error("not stubbed") },
+        val onVideo: suspend (Long) -> VideoDto = { error("not stubbed") },
     ) : PexelsApi {
         override suspend fun popular(
             page: Int,
             perPage: Int,
         ): PexelsPageDto = onPopular()
 
-        override suspend fun video(id: Int): VideoDto = onVideo(id)
+        override suspend fun search(
+            query: String,
+            page: Int,
+            perPage: Int,
+        ): PexelsPageDto = onSearch(query)
+
+        override suspend fun video(id: Long): VideoDto = onVideo(id)
     }
 
     @Test
@@ -51,14 +58,16 @@ class VideoRepositoryImplTest {
             val repository = repository(FakeApi(onPopular = { page }))
 
             // When popular videos are requested
-            val result = repository.popularVideos()
+            val result = repository.popularVideos(page = 1, perPage = 20)
 
             // Then the dto never escapes: the caller receives domain models
             assertTrue("expected Success but was $result", result is AppResult.Success)
-            val videos = (result as AppResult.Success).data
-            assertEquals(2, videos.size)
-            assertEquals(TestVideos.EUCALYPTUS_ID, videos[0].id)
-            assertEquals("Cup of  Couple", videos[0].author.name)
+            val videoPage = (result as AppResult.Success).data
+            assertEquals(2, videoPage.videos.size)
+            assertEquals(8000, videoPage.totalResults)
+            assertEquals(1, videoPage.page)
+            assertEquals(TestVideos.EUCALYPTUS_ID, videoPage.videos[0].id)
+            assertEquals("Cup of  Couple", videoPage.videos[0].author.name)
         }
 
     @Test
@@ -68,7 +77,7 @@ class VideoRepositoryImplTest {
             val repository = repository(FakeApi(onPopular = { throw UnknownHostException("api.pexels.com") }))
 
             // When popular videos are requested
-            val result = repository.popularVideos()
+            val result = repository.popularVideos(page = 1, perPage = 20)
 
             // Then nothing is thrown and the failure arrives as data
             assertEquals(AppResult.Failure(VideoError.NoInternet), result)
@@ -91,7 +100,7 @@ class VideoRepositoryImplTest {
     fun `the detail call requests the id it was given`() =
         runTest {
             // Given an api that records the id it was asked for
-            val requested = mutableListOf<Int>()
+            val requested = mutableListOf<Long>()
             val detail = json.decodeFromString<VideoDto>(Fixtures.videoDetail)
             val repository =
                 repository(
@@ -118,10 +127,46 @@ class VideoRepositoryImplTest {
             // Then cancellation propagates: catching it would leave coroutines running after their
             // scope died, and would report a normal navigation away as a user-facing error
             try {
-                repository.popularVideos()
+                repository.popularVideos(page = 1, perPage = 20)
                 fail("CancellationException must propagate, but the call returned normally")
             } catch (expected: CancellationException) {
                 assertEquals("screen left", expected.message)
             }
+        }
+
+    @Test
+    fun `a search page is mapped to domain videos wrapped in Success`() =
+        runTest {
+            // Given the search endpoint answering with the captured page shape
+            val page = json.decodeFromString<PexelsPageDto>(Fixtures.popularPage1)
+            var receivedQuery: String? = null
+            val repository =
+                repository(
+                    FakeApi(onSearch = { query ->
+                        receivedQuery = query
+                        page
+                    }),
+                )
+
+            // When a search is requested
+            val result = repository.searchVideos(query = "nature", page = 1, perPage = 20)
+
+            // Then the query reached the api and the dto never escapes to the caller
+            assertEquals("nature", receivedQuery)
+            assertTrue("expected Success but was $result", result is AppResult.Success)
+            assertEquals(2, (result as AppResult.Success).data.videos.size)
+        }
+
+    @Test
+    fun `a search failure is mapped to a typed error like any other call`() =
+        runTest {
+            // Given the search endpoint failing
+            val repository = repository(FakeApi(onSearch = { throw UnknownHostException("api.pexels.com") }))
+
+            // When a search is requested
+            val result = repository.searchVideos(query = "nature", page = 1, perPage = 20)
+
+            // Then the failure arrives as data, not as an exception
+            assertEquals(AppResult.Failure(VideoError.NoInternet), result)
         }
 }
