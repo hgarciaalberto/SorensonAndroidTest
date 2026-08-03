@@ -19,6 +19,12 @@ enum class VideoQuality(
 
     companion object {
         /** Maps the raw `quality` string of the API onto a tier, defaulting to [UNKNOWN]. */
-        fun fromApiValue(raw: String?): VideoQuality = TODO("T1 — implemented in the /implement phase")
+        fun fromApiValue(raw: String?): VideoQuality =
+            when (raw?.trim()?.lowercase()) {
+                "sd" -> SD
+                "hd" -> HD
+                "uhd" -> UHD
+                else -> UNKNOWN
+            }
     }
 }

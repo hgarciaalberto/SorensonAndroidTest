@@ -109,10 +109,8 @@ single { OkHttpClient.Builder().addInterceptor(get<ApiKeyInterceptor>())
 single { Json { ignoreUnknownKeys = true } }                                    // AC-12
 single {
     Retrofit.Builder().baseUrl(BuildConfig.PEXELS_BASE_URL).client(get())
-        .addConverterFactory(
-            // NOT json.asConverterFactory(...) — see the note below.
-            KotlinSerializationConverterFactory.create(get<Json>(), "application/json".toMediaType()),
-        ).build()
+        .addConverterFactory(get<Json>().asConverterFactory("application/json".toMediaType()))
+        .build()
 }
 single { get<Retrofit>().create(PexelsApi::class.java) }
 
@@ -144,24 +142,30 @@ AC-04 is unaffected: it requires the *destination* to read `toRoute<Route.VideoD
 nav graph still does exactly that before handing the plain `Int` to the ViewModel. The framework
 coupling stays in the navigation layer, where it belongs.
 
-### ⚠️ Retrofit 3 converter — verified against the jar, not recalled
+### Note: the Retrofit 3 converter, and a `javap` trap worth remembering
 
-Retrofit 3's **first-party** `com.squareup.retrofit2:converter-kotlinx-serialization` does **not**
-ship the `Json.asConverterFactory(MediaType)` extension function. That extension belongs to the
-**third-party** `com.jakewharton.retrofit:retrofit2-kotlinx-serialization-converter`, which this
-project does not depend on. Unpacking the 3.0.0 jar shows only:
+Use `json.asConverterFactory("application/json".toMediaType())`, imported from
+`retrofit2.converter.kotlinx.serialization`. Retrofit 3 ships this first-party, so the third-party
+`com.jakewharton.retrofit:retrofit2-kotlinx-serialization-converter` is not needed.
+
+An earlier revision of this plan claimed that extension did **not** exist and that
+`KotlinSerializationConverterFactory.create(...)` had to be called instead. **That was wrong**, and
+the way it went wrong is instructive. Inspecting the 3.0.0 jar with `javap` shows only:
 
 ```
 retrofit2.converter.kotlinx.serialization.KotlinSerializationConverterFactory
     static Converter.Factory create(StringFormat, MediaType)
-    static Converter.Factory create(BinaryFormat, MediaType)
-retrofit2.converter.kotlinx.serialization.Factory        // the Converter.Factory itself
 ```
 
-So the call is `KotlinSerializationConverterFactory.create(json, "application/json".toMediaType())`.
-Writing the more familiar `json.asConverterFactory(...)` compiles in most people's muscle memory
-and fails here — worth knowing before a timed session, since the error is an unresolved-reference
-on a line that looks correct in every tutorial written against Retrofit 2.
+There is no `asConverterFactory` in that output — because the source declares a Kotlin extension
+`StringFormat.asConverterFactory(MediaType)` inside a file facade annotated `@JvmName("create")`.
+`javap` reports the **JVM** name, never the Kotlin one. Both names are the same function: Kotlin
+callers write `asConverterFactory`, Java callers write `create`.
+
+**Lesson:** `javap` is authoritative for the JVM surface but silently misleading for Kotlin
+extensions, `@JvmName`, default arguments and inline functions. To check a Kotlin API, compile
+against it — which is exactly what caught this: `PexelsErrorMapperTest` uses `asConverterFactory`
+and compiles.
 
 ---
 

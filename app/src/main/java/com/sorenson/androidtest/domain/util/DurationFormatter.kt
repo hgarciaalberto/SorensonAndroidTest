@@ -8,5 +8,12 @@ package com.sorenson.androidtest.domain.util
  * as `1:35`, `3600` renders as `60:00`.
  */
 object DurationFormatter {
-    fun format(totalSeconds: Int): String = TODO("T2 — implemented in the /implement phase")
+    private const val SECONDS_PER_MINUTE = 60
+
+    fun format(totalSeconds: Int): String {
+        val safeSeconds = totalSeconds.coerceAtLeast(0)
+        val minutes = safeSeconds / SECONDS_PER_MINUTE
+        val seconds = safeSeconds % SECONDS_PER_MINUTE
+        return "$minutes:${seconds.toString().padStart(2, '0')}"
+    }
 }

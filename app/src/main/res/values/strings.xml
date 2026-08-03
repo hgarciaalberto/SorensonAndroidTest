@@ -3,10 +3,28 @@
 
     <!-- Catalog -->
     <string name="catalog_title">Video Catalog</string>
+    <string name="catalog_empty">No videos to show right now.</string>
+    <string name="catalog_thumbnail_description">Video by %1$s</string>
 
     <!-- Video detail -->
     <string name="video_detail_title">Detail</string>
+    <string name="detail_author">Author</string>
+    <string name="detail_duration">Duration</string>
+    <string name="detail_resolution">Resolution</string>
 
     <!-- Common actions -->
     <string name="action_back">Back</string>
+    <string name="action_retry">Retry</string>
+
+    <!-- Errors. One distinct message per VideoError variant: a timeout must not read as
+         "no internet", because the two suggest different actions to the user. -->
+    <string name="error_no_internet">No internet connection. Check your network and try again.</string>
+    <string name="error_timeout">The server took too long to respond.</string>
+    <string name="error_unauthorized">This app is not authorised to reach the video service.</string>
+    <string name="error_not_found">This video is no longer available.</string>
+    <string name="error_bad_request">The request was rejected as invalid.</string>
+    <string name="error_rate_limited">Too many requests. Please wait a moment and try again.</string>
+    <string name="error_server">The video service is having problems. Try again shortly.</string>
+    <string name="error_serialization">The server sent something this app could not read.</string>
+    <string name="error_unknown">Something went wrong.</string>
 </resources>

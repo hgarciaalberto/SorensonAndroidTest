@@ -8,4 +8,9 @@ import org.koin.core.module.Module
  * Populated by the feature modules in this package; kept as a single entry point so the
  * `Application` never has to know which modules exist.
  */
-val appModules: List<Module> = emptyList()
+val appModules: List<Module> =
+    listOf(
+        networkModule,
+        dataModule,
+        presentationModule,
+    )

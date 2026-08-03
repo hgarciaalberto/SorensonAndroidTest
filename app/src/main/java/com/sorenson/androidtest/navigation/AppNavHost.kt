@@ -1,6 +1,5 @@
 package com.sorenson.androidtest.navigation
 
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.navigation.NavHostController
@@ -8,6 +7,8 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
+import com.sorenson.androidtest.ui.screens.catalog.CatalogScreen
+import com.sorenson.androidtest.ui.screens.detail.VideoDetailScreen
 
 /**
  * Navigation graph of the application.
@@ -27,14 +28,19 @@ fun AppNavHost(
         modifier = modifier,
     ) {
         composable<Route.Catalog> {
-            // Placeholder — replaced by CatalogScreen during the implementation phase.
-            Text("Catalog")
+            CatalogScreen(
+                onVideoClick = { videoId -> navController.navigate(Route.VideoDetail(videoId)) },
+            )
         }
 
         composable<Route.VideoDetail> { backStackEntry ->
+            // The destination is the only place that touches the navigation runtime: it resolves the
+            // route here and hands the ViewModel a plain Int.
             val detail = backStackEntry.toRoute<Route.VideoDetail>()
-            // Placeholder — replaced by VideoDetailScreen during the implementation phase.
-            Text("Video ${detail.videoId}")
+            VideoDetailScreen(
+                videoId = detail.videoId,
+                onBack = navController::navigateUp,
+            )
         }
     }
 }

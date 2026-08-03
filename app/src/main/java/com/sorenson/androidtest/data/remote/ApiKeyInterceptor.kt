@@ -12,5 +12,13 @@ import okhttp3.Response
 class ApiKeyInterceptor(
     private val apiKey: String,
 ) : Interceptor {
-    override fun intercept(chain: Interceptor.Chain): Response = TODO("T4 — implemented in the /implement phase")
+    override fun intercept(chain: Interceptor.Chain): Response {
+        val authorized =
+            chain
+                .request()
+                .newBuilder()
+                .header("Authorization", apiKey)
+                .build()
+        return chain.proceed(authorized)
+    }
 }

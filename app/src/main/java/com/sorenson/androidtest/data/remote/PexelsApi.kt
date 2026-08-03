@@ -2,7 +2,11 @@ package com.sorenson.androidtest.data.remote
 
 import com.sorenson.androidtest.data.remote.dto.PexelsPageDto
 import com.sorenson.androidtest.data.remote.dto.VideoDto
+import kotlinx.serialization.json.Json
+import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
+import retrofit2.Retrofit
+import retrofit2.converter.kotlinx.serialization.asConverterFactory
 import retrofit2.http.GET
 import retrofit2.http.Path
 import retrofit2.http.Query
@@ -45,6 +49,27 @@ interface PexelsApi {
             baseUrl: String,
             apiKey: String,
             client: OkHttpClient = OkHttpClient(),
-        ): PexelsApi = TODO("T3/T4 — implemented in the /implement phase")
+        ): PexelsApi {
+            val authorized =
+                client
+                    .newBuilder()
+                    .addInterceptor(ApiKeyInterceptor(apiKey))
+                    .build()
+            return Retrofit
+                .Builder()
+                .baseUrl(baseUrl)
+                .client(authorized)
+                .addConverterFactory(json.asConverterFactory(JSON_MEDIA_TYPE))
+                .build()
+                .create(PexelsApi::class.java)
+        }
+
+        /**
+         * Lenient on purpose: Pexels adds fields over time, and an unmodelled one must not turn a
+         * healthy 200 into a decoding failure.
+         */
+        private val json = Json { ignoreUnknownKeys = true }
+
+        private val JSON_MEDIA_TYPE = "application/json".toMediaType()
     }
 }
