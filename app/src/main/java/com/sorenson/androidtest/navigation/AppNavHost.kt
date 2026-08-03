@@ -1,5 +1,6 @@
 package com.sorenson.androidtest.navigation
 
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.navigation.NavHostController
@@ -7,8 +8,6 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
-import com.sorenson.androidtest.ui.screens.detail.DetailScreen
-import com.sorenson.androidtest.ui.screens.home.HomeScreen
 
 /**
  * Navigation graph of the application.
@@ -24,24 +23,18 @@ fun AppNavHost(
 ) {
     NavHost(
         navController = navController,
-        startDestination = Route.Home,
+        startDestination = Route.Catalog,
         modifier = modifier,
     ) {
-        composable<Route.Home> {
-            HomeScreen(
-                onItemClick = { itemId, title ->
-                    navController.navigate(Route.Detail(itemId = itemId, title = title))
-                },
-            )
+        composable<Route.Catalog> {
+            // Placeholder — replaced by CatalogScreen during the implementation phase.
+            Text("Catalog")
         }
 
-        composable<Route.Detail> { backStackEntry ->
-            val detail = backStackEntry.toRoute<Route.Detail>()
-            DetailScreen(
-                itemId = detail.itemId,
-                title = detail.title,
-                onBack = navController::navigateUp,
-            )
+        composable<Route.VideoDetail> { backStackEntry ->
+            val detail = backStackEntry.toRoute<Route.VideoDetail>()
+            // Placeholder — replaced by VideoDetailScreen during the implementation phase.
+            Text("Video ${detail.videoId}")
         }
     }
 }

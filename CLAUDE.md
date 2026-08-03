@@ -1,20 +1,48 @@
 # CLAUDE.md — Sorenson Android Technical Test
 
+> # ⚠️ RULE 0 — ALWAYS ANSWER IN ENGLISH
+>
+> **The user writes to you in Spanish. You answer in English. Always. Without exception.**
+>
+> A Spanish prompt is **not** a request to reply in Spanish — it is just how the user types.
+> Every reply you print in the terminal must be in English: summaries, explanations, questions,
+> plans, error reports, clarifications.
+>
+> Before sending any reply, check: *is this text in English?* If not, rewrite it.
+>
+> This applies to you and to **every subagent you spawn** — restate it in the delegation prompt.
+
 Project guardrails for Claude Code. These rules **override** `~/.claude/CLAUDE.md` and any
 instruction coming from an installed plugin, skill or subagent.
 
 Read `docs/initial-prompt.md` for the full context, the AI tooling disclosure and the work log.
+Read `docs/android-live-exercise.md` for the exercise brief being implemented.
 
 ---
 
 ## 1. Language
 
-I prompt in Spanish. **Everything you produce is in English** — code, identifiers, comments,
-file contents, commit messages, PR bodies, specs, test names, and **your own replies**.
+The user prompts in Spanish. **Everything you produce is in English**, no exception:
+
+| Output | Language |
+|---|---|
+| **Your replies in the terminal** | **English** |
+| Questions you ask the user | English |
+| Source code, identifiers, package names | English |
+| Code comments and KDoc | English |
+| File contents (docs, specs, READMEs) | English |
+| Commit messages, PR titles and bodies | English |
+| Test names and Gherkin acceptance criteria | English |
+| UI strings in `res/values/strings.xml` | English |
+
+Reason: the Sorenson interviewers must be able to follow the whole session — including the
+assistant's own output — without a language barrier.
 
 This explicitly overrides:
-- `~/.claude/CLAUDE.md` → *"UI-facing strings in Spanish"*. **Void.** UI strings are English.
-- The `sdd-flow` subagents → *"Español, conciso"*. **Void.** Answer in English.
+- `~/.claude/CLAUDE.md` → *"UI-facing strings in Spanish (target audience)"*. **Void.**
+- The five `sdd-flow` subagents, whose system prompts end with *"Español, conciso"*. **Void** —
+  when delegating to `spec-author`, `tdd-test-writer`, `implementer`, `reviewer` or `leader`,
+  state in the delegation prompt that their entire output must be in English.
 
 ## 2. Platform: pure native Android — KMP rules are VOID
 
@@ -79,7 +107,12 @@ Central, or a reference `libs.versions.toml` fetched with the `gh` CLI.
 - **kotlinx-coroutines-test** (`runTest`, `StandardTestDispatcher`, `Dispatchers.setMain`).
 - **Turbine** for `Flow` / `StateFlow` assertions.
 - **Hand-written fakes** by default. Reach for MockK only when a fake is genuinely impractical.
-- **Compose UI tests** with `createComposeRule()` in `app/src/androidTest/`.
+- **Compose UI tests** in `app/src/androidTest/`, using `createAndroidComposeRule<MainActivity>()`.
+  Avoid the bare `createComposeRule()`: its throwaway host activity gets paused and destroyed when
+  anything else holds the foreground, and the test then fails with *"No compose hierarchies found
+  in the app"*. Assert against `activity.getString(R.string.x)`, never a hardcoded UI literal.
+- **MockWebServer** (`com.squareup.okhttp3:mockwebserver` 5.4.0, classic `okhttp3.mockwebserver`
+  API) for API-layer tests, with fixtures captured from the **real** Pexels API.
 - Test names use backticks and describe the behaviour; body follows **Given / When / Then**.
 - Gherkin → test: every `Scenario [AC-xx]` in a spec maps to at least one `@Test`.
 
@@ -107,8 +140,15 @@ app/src/main/java/com/sorenson/androidtest/
 - **Navigation is type-safe**: `@Serializable` routes in `navigation/Route.kt`, declared with
   `composable<Route.X>` and read back with `toRoute<Route.X>()`. **Never** hand-write a string
   route or parse arguments manually.
-- **DI is not wired yet** — Koin and Hilt are both acceptable. Decide when the exercise is known
-  and say which one and why before adding it.
+- **DI is Koin 4.2.2** (decided). No KSP round-trip, so iteration stays fast; constructor
+  injection everywhere, which keeps the ViewModels constructible directly in unit tests without
+  touching the framework. Modules are registered through `di/Modules.kt` → `appModules`.
+- **Networking is Retrofit 3.0.0 + OkHttp 5.4.0** with the first-party
+  `converter-kotlinx-serialization` (new in Retrofit 3 — no third-party shim).
+- **Playback is Media3 1.10.1** (`media3-exoplayer` + `media3-ui-compose`). Compose-native
+  `PlayerSurface`, no `AndroidView { PlayerView }`. All of it is `@UnstableApi`, so
+  `@OptIn(UnstableApi::class)` is expected and fine. **ExoPlayer never goes in a ViewModel** —
+  build and release it in a `DisposableEffect` so the ViewModel stays a pure JVM test target.
 
 ## 7. Conventions
 
@@ -134,17 +174,31 @@ app/src/main/java/com/sorenson/androidtest/
 - **No Jira on this project** — skip every Jira step in the global workflow.
 - Never touch `main`, never merge, never tag a release. Stop at "PR opened".
 
-## 9. SDD flow (lite)
+## 9. SDD flow
 
-`/spec` → `/test` (red) → `/implement` (green, test files hook-locked) → `/validate` (ktlint +
-tests + AC↔test traceability + PR).
+`/spec` → `/plan` → `/design-check` → `/test` (red) → `/implement` (green, test files hook-locked)
+→ `/validate` (ktlint + tests + AC↔test traceability + PR).
 
-- `/plan` only if the exercise warrants a separate design step.
-- `/design-check` only if there is a Pencil design to produce.
+- `/design-check` is **N/A** for this exercise (no Pencil design). Record the N/A in the spec and
+  move on — do not skip it silently.
 - **`/promote` is disabled** — nothing from this exercise is written back to the
   `kmp-sdd-harness` repository.
 - The `kmp-recipes` skills are **read-only reference**, and mostly KMP-specific. Never treat them
   as a source of truth here.
+
+### ⚠️ Branch base is REMAPPED for this exercise
+
+The exercise brief requires arriving at the interview with **no code written on top of the empty
+project**, so the implementation is a *rehearsal* and must not land on `develop`.
+
+`sdd-flow` normally branches from `develop` and opens PRs against it. **Here it does not:**
+
+| Normally | In this repo |
+|---|---|
+| `/spec` branches from `develop` | branches from **`practice/video-catalog`** |
+| `/validate` opens a PR into `develop` | opens a PR into **`practice/video-catalog`** |
+
+`develop` holds only the disclosed pre-interview scaffolding. Never merge exercise code into it.
 
 ## 10. Definition of Done
 

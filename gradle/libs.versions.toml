@@ -7,15 +7,22 @@ ktlint = "14.2.0"
 
 activityCompose = "1.13.0"
 appcompat = "1.7.1"
+coil = "3.5.0"
 composeBom = "2026.06.01"
 coreKtx = "1.19.0"
 coroutines = "1.11.0"
 espressoCore = "3.7.0"
 junit = "4.13.2"
 junitVersion = "1.3.0"
+koin = "4.2.2"
 lifecycle = "2.11.0"
 material = "1.14.0"
+# 1.11.0 exists but only as -rc01; 1.10.1 is the latest stable.
+media3 = "1.10.1"
+mockk = "1.14.11"
 navigation = "2.9.8"
+okhttp = "5.4.0"
+retrofit = "3.0.0"
 serialization = "1.11.0"
 turbine = "1.2.1"
 
@@ -42,6 +49,33 @@ kotlinx-coroutines-test = { group = "org.jetbrains.kotlinx", name = "kotlinx-cor
 kotlinx-serialization-json = { group = "org.jetbrains.kotlinx", name = "kotlinx-serialization-json", version.ref = "serialization" }
 material = { group = "com.google.android.material", name = "material", version.ref = "material" }
 turbine = { group = "app.cash.turbine", name = "turbine", version.ref = "turbine" }
+
+# Image loading
+coil-compose = { group = "io.coil-kt.coil3", name = "coil-compose", version.ref = "coil" }
+coil-network-okhttp = { group = "io.coil-kt.coil3", name = "coil-network-okhttp", version.ref = "coil" }
+
+# Dependency injection
+koin-bom = { group = "io.insert-koin", name = "koin-bom", version.ref = "koin" }
+koin-android = { group = "io.insert-koin", name = "koin-android" }
+koin-androidx-compose = { group = "io.insert-koin", name = "koin-androidx-compose" }
+koin-test-junit4 = { group = "io.insert-koin", name = "koin-test-junit4" }
+
+# Video playback. Only the progressive-media core is needed: every Pexels video_file is
+# video/mp4, so media3-exoplayer-hls / -dash would be dead weight.
+media3-exoplayer = { group = "androidx.media3", name = "media3-exoplayer", version.ref = "media3" }
+media3-ui-compose = { group = "androidx.media3", name = "media3-ui-compose", version.ref = "media3" }
+
+# Networking
+okhttp-bom = { group = "com.squareup.okhttp3", name = "okhttp-bom", version.ref = "okhttp" }
+okhttp = { group = "com.squareup.okhttp3", name = "okhttp" }
+okhttp-logging-interceptor = { group = "com.squareup.okhttp3", name = "logging-interceptor" }
+okhttp-mockwebserver = { group = "com.squareup.okhttp3", name = "mockwebserver" }
+retrofit = { group = "com.squareup.retrofit2", name = "retrofit", version.ref = "retrofit" }
+# First-party kotlinx-serialization converter, added in Retrofit 3 — no third-party shim needed.
+retrofit-converter-kotlinx-serialization = { group = "com.squareup.retrofit2", name = "converter-kotlinx-serialization", version.ref = "retrofit" }
+
+# Testing
+mockk = { group = "io.mockk", name = "mockk", version.ref = "mockk" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }
