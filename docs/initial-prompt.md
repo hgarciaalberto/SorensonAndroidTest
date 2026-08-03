@@ -475,6 +475,10 @@ Updated after every phase so the interviewers can follow the process at any poin
 | 14 | 2026-08-03 | Device verification | On a physical device: portrait video at true 9:16 (no longer stretched), landscape full-bleed immersive, **0 playback errors across rotation**, metadata visible. **90 unit + 3 instrumented tests green.** | screenshots |
 | 15 | 2026-08-03 | Merge to `develop` | All branches merged with `--no-ff` (**no squash**, at your request) so every commit stays visible, then deleted. `develop` now holds the complete history. | `6ac2e16`, `3307def` |
 
+| 16 | 2026-08-03 | Spec 002 implemented | Debounced search + page-parameter infinite scroll. 25 tests red first (`aa633b7`), then green (`3e09c96`). **111 unit + 3 instrumented, all green.** | `3e09c96`, `71e3747` |
+| 17 | 2026-08-03 | Three bugs found by *running* the app | (a) **`Int` overflow** — a Pexels `user.id` of 2 148 225 362 exceeds `Int.MAX_VALUE`, so a healthy HTTP 200 surfaced as "unreadable response". `curl`/Python could not detect it (arbitrary-precision ints); only decoding into the real Kotlin DTO does. All ids → `Long`, payload committed as a regression fixture. (b) the search field wiped itself mid-typing. (c) `quality: null` rendered a literal "UNKNOWN" badge. | `3e09c96` |
+| 18 | 2026-08-03 | Merge to `develop` | Spec 002 merged `--no-ff`, branch deleted. Only `develop` and `main` remain. | `develop` |
+
 > **Branch note — decision changed mid-way, recorded rather than quietly rewritten.**
 > The exercise work was originally kept off `develop` on a `practice/…` line, because the brief asks
 > candidates to arrive with no pre-written code. That was later reversed deliberately: everything was
