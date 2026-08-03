@@ -5,14 +5,22 @@ import com.sorenson.androidtest.domain.util.VideoError
 /**
  * One catalog row, already formatted for display.
  *
- * The duration arrives as `m:ss` rather than as an `Int`, so formatting is decided once in the
- * ViewModel and unit tested there instead of being re-derived inside a composable.
+ * Everything arrives pre-formatted rather than as raw numbers, so formatting is decided once in the
+ * ViewModel and unit tested there instead of being re-derived on every recomposition.
  */
 data class CatalogItemUi(
     val id: Int,
     val thumbnailUrl: String,
     val authorName: String,
     val formattedDuration: String,
+    /** Source resolution, e.g. `"1080x1920"`. */
+    val resolutionLabel: String,
+    /** Best rendition tier available, e.g. `"HD"`. */
+    val bestQualityLabel: String,
+    /** Reduced aspect ratio, e.g. `"9:16"`. */
+    val aspectRatioLabel: String,
+    /** How many playable renditions the video offers. */
+    val renditionCount: Int,
 )
 
 /**

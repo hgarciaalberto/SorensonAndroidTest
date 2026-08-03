@@ -3,7 +3,10 @@ package com.sorenson.androidtest.ui.screens.catalog
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.sorenson.androidtest.domain.model.Video
+import com.sorenson.androidtest.domain.model.VideoDimensions
+import com.sorenson.androidtest.domain.model.VideoFile
 import com.sorenson.androidtest.domain.repository.VideoRepository
+import com.sorenson.androidtest.domain.usecase.BuildPlaybackOptions
 import com.sorenson.androidtest.domain.util.AppResult
 import com.sorenson.androidtest.domain.util.DurationFormatter
 import kotlinx.coroutines.Job
@@ -20,6 +23,7 @@ import kotlinx.coroutines.launch
  */
 class CatalogViewModel(
     private val repository: VideoRepository,
+    private val buildPlaybackOptions: BuildPlaybackOptions = BuildPlaybackOptions(),
 ) : ViewModel() {
     private val _uiState = MutableStateFlow<CatalogUiState>(CatalogUiState.Loading)
     val uiState: StateFlow<CatalogUiState> = _uiState.asStateFlow()
@@ -43,7 +47,10 @@ class CatalogViewModel(
                 _uiState.value = CatalogUiState.Loading
                 _uiState.value =
                     when (val result = repository.popularVideos()) {
-                        is AppResult.Success -> CatalogUiState.Content(result.data.map(Video::toUiItem))
+                        is AppResult.Success ->
+                            CatalogUiState.Content(
+                                result.data.map { video -> video.toUiItem(buildPlaybackOptions(video.files)) },
+                            )
                         is AppResult.Failure -> CatalogUiState.Error(result.error)
                     }
             }
@@ -56,10 +63,19 @@ class CatalogViewModel(
  * Formatting happens here rather than inside the composable so it is decided once and covered by a
  * plain JVM test, instead of being re-derived at every recomposition.
  */
-private fun Video.toUiItem(): CatalogItemUi =
+private fun Video.toUiItem(playableRenditions: List<VideoFile>): CatalogItemUi =
     CatalogItemUi(
         id = id,
         thumbnailUrl = thumbnailUrl,
         authorName = author.name,
         formattedDuration = DurationFormatter.format(durationSeconds),
+        resolutionLabel = "${width}x$height",
+        bestQualityLabel =
+            playableRenditions
+                .firstOrNull()
+                ?.quality
+                ?.name
+                .orEmpty(),
+        aspectRatioLabel = VideoDimensions.ratioLabel(width, height),
+        renditionCount = playableRenditions.size,
     )

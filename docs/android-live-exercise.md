@@ -34,10 +34,13 @@ Use the Pexels video API.
 
 ### API key
 
-We provide a working key so you don't spend time creating an account. It goes in the `Authorization` header of every request.
+We provide a working key so you do not spend time creating an account. It goes in the `Authorization` header of every request.
+
+> **Note:** the key was redacted from this tracked copy of the brief and moved to `local.properties`
+> (gitignored). `ApiKeyNotCommittedTest` fails the build if any key is ever committed again.
 
 ```text
-p1As3qKII5WEZaonyD77DvTC8JgSUI2ZIlfeoCGX6j9B7aJH0fN5Nx00
+<REDACTED — see local.properties, which is gitignored>
 ```
 
 ### Response structure

@@ -7,19 +7,28 @@ plugins {
 }
 
 /**
- * Pexels API key.
+ * Pexels API key — **never hardcoded, in this file or any other tracked file**.
  *
- * Read from `local.properties` (gitignored) so the key is not hardcoded in a tracked file.
- * The fallback is the key published in the exercise brief itself, so a fresh clone still builds
- * and runs without any local setup. A real product would have no fallback and would fail the
- * build instead.
+ * Resolution order:
+ *  1. `PEXELS_API_KEY` in `local.properties` (gitignored) — the normal path for a developer machine.
+ *  2. The `PEXELS_API_KEY` environment variable — the normal path for CI.
+ *  3. Empty string.
+ *
+ * An empty key is deliberate rather than a build failure: the project still compiles and the app
+ * still launches, and the request simply fails with `VideoError.Unauthorized`, which the UI already
+ * renders with a retry. Failing the build instead would make the repository unusable to anyone
+ * cloning it to read the code.
+ *
+ * `ApiKeyNotCommittedTest` scans every tracked file, Gradle scripts included, and fails if a key
+ * ever reappears.
  */
 val pexelsApiKey: String =
     rootProject
         .file("local.properties")
         .takeIf { it.exists() }
         ?.let { file -> Properties().apply { file.inputStream().use(::load) }.getProperty("PEXELS_API_KEY") }
-        ?: "p1As3qKII5WEZaonyD77DvTC8JgSUI2ZIlfeoCGX6j9B7aJH0fN5Nx00"
+        ?: providers.environmentVariable("PEXELS_API_KEY").orNull
+        ?: ""
 
 android {
     namespace = "com.sorenson.androidtest"
@@ -127,5 +136,6 @@ dependencies {
     androidTestImplementation(libs.androidx.junit)
     androidTestImplementation(libs.androidx.espresso.core)
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)
+
     debugImplementation(libs.androidx.compose.ui.test.manifest)
 }
