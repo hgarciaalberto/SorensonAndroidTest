@@ -27,7 +27,7 @@ import kotlinx.coroutines.launch
  * the JVM without Robolectric.
  */
 class DetailViewModel(
-    private val videoId: Int,
+    private val videoId: Long,
     private val repository: VideoRepository,
     private val selectPlaybackFile: SelectPlaybackFile,
     private val buildPlaybackOptions: BuildPlaybackOptions,

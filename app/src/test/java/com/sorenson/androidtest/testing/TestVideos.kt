@@ -12,11 +12,11 @@ import com.sorenson.androidtest.domain.model.VideoQuality
  * the real API actually returns.
  */
 object TestVideos {
-    const val EUCALYPTUS_ID: Int = 6963395
-    const val MONK_ID: Int = 5386411
+    const val EUCALYPTUS_ID: Long = 6963395
+    const val MONK_ID: Long = 5386411
 
     fun file(
-        id: Int,
+        id: Long,
         quality: VideoQuality,
         width: Int,
         height: Int,
@@ -33,7 +33,7 @@ object TestVideos {
         )
 
     fun video(
-        id: Int = EUCALYPTUS_ID,
+        id: Long = EUCALYPTUS_ID,
         width: Int = 1080,
         height: Int = 1920,
         durationSeconds: Int = 7,
@@ -47,7 +47,7 @@ object TestVideos {
             height = height,
             durationSeconds = durationSeconds,
             thumbnailUrl = thumbnailUrl,
-            author = Author(id = 3716105, name = authorName, url = "https://www.pexels.com/@cup-of-couple"),
+            author = Author(id = 3716105L, name = authorName, url = "https://www.pexels.com/@cup-of-couple"),
             files = files,
         )
 

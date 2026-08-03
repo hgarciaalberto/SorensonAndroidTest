@@ -8,7 +8,7 @@ package com.sorenson.androidtest.domain.model
  * resolution is a property of the video, the streamed file is a property of our selection policy.
  */
 data class Video(
-    val id: Int,
+    val id: Long,
     val width: Int,
     val height: Int,
     val durationSeconds: Int,

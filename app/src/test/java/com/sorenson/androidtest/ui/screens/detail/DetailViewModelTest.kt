@@ -42,7 +42,7 @@ class DetailViewModelTest {
      * below still describes spec 001 behaviour unchanged.
      */
     private fun viewModel(
-        videoId: Int = TestVideos.EUCALYPTUS_ID,
+        videoId: Long = TestVideos.EUCALYPTUS_ID,
         capabilities: VideoDecoderCapabilities = VideoDecoderCapabilities { null },
     ): DetailViewModel =
         DetailViewModel(
@@ -124,7 +124,7 @@ class DetailViewModelTest {
                 assertEquals("2160x4096", content.resolution)
 
                 // And the stream actually selected is a different, smaller file
-                val selected = files.first { it.id == 9686707 }
+                val selected = files.first { it.id == 9686707L }
                 assertEquals(selected.link, content.playbackUrl)
                 assertNotEquals("${selected.width}x${selected.height}", content.resolution)
 
@@ -149,7 +149,7 @@ class DetailViewModelTest {
                 // not the hd 720x1280 one that a naive "first hd" rule would have chosen
                 val expected = selectPlaybackFile(files)
                 assertEquals(expected?.link, content.playbackUrl)
-                assertEquals(files.first { it.id == 10253142 }.link, content.playbackUrl)
+                assertEquals(files.first { it.id == 10253142L }.link, content.playbackUrl)
                 assertTrue(content.playbackUrl.isNotBlank())
 
                 cancelAndIgnoreRemainingEvents()

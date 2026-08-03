@@ -133,7 +133,7 @@ class PlaybackOptionsTest {
         val chosen = selectInitialRendition(files, unknownCapabilities)
 
         // Then the spec 001 choice is used unchanged, so playback is still attempted
-        assertEquals(10253142, chosen?.id)
+        assertEquals(10253142L, chosen?.id)
         assertEquals(1080, chosen?.width)
     }
 
@@ -199,5 +199,21 @@ class PlaybackOptionsTest {
         assertEquals("9:16", VideoDimensions.ratioLabel(1080, 1920))
         assertEquals("16:9", VideoDimensions.ratioLabel(1920, 1080))
         assertEquals("—", VideoDimensions.ratioLabel(0, 0))
+    }
+
+    @Test
+    fun `AC-14 an unlabelled rendition falls back to a resolution-derived quality label`() {
+        // Given files the API returned with quality: null — common in the live search results
+        val uhd = TestVideos.file(id = 1, quality = VideoQuality.UNKNOWN, width = 2160, height = 3840)
+        val fullHd = TestVideos.file(id = 2, quality = VideoQuality.UNKNOWN, width = 1080, height = 1920)
+        val hd = TestVideos.file(id = 3, quality = VideoQuality.UNKNOWN, width = 720, height = 1280)
+        val labelled = TestVideos.file(id = 4, quality = VideoQuality.HD, width = 720, height = 1280)
+
+        // Then the badge reads something meaningful instead of the literal "UNKNOWN"
+        assertEquals("4K", uhd.qualityLabel)
+        assertEquals("1080p", fullHd.qualityLabel)
+        assertEquals("720p", hd.qualityLabel)
+        // And a labelled file still reports its own tier
+        assertEquals("HD", labelled.qualityLabel)
     }
 }

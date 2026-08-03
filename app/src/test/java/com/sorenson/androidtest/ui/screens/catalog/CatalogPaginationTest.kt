@@ -36,7 +36,7 @@ class CatalogPaginationTest {
     private fun viewModel(pageSize: Int = 20) =
         CatalogViewModel(repository = repository, debounceMillis = 0L, pageSize = pageSize)
 
-    private fun videos(range: IntRange) = range.map { TestVideos.video(id = it) }
+    private fun videos(range: IntRange) = range.map { TestVideos.video(id = it.toLong()) }
 
     private lateinit var currentViewModel: CatalogViewModel
 
@@ -48,7 +48,9 @@ class CatalogPaginationTest {
         pageSize: Int = 20,
     ): CatalogViewModel {
         repository.popularPages[1] =
-            AppResult.Success(VideoPage(page1.map { TestVideos.video(id = it) }, page = 1, totalResults = total))
+            AppResult.Success(
+                VideoPage(page1.map { TestVideos.video(id = it.toLong()) }, page = 1, totalResults = total),
+            )
         currentViewModel = viewModel(pageSize)
         return currentViewModel
     }
@@ -70,7 +72,7 @@ class CatalogPaginationTest {
             assertEquals(listOf(1, 2), repository.requestedPages)
             val items = viewModelState().items
             assertEquals(40, items.size)
-            assertEquals((1..40).toList(), items.map { it.id })
+            assertEquals((1L..40L).toList(), items.map { it.id })
         }
 
     @Test
@@ -224,7 +226,7 @@ class CatalogPaginationTest {
             advanceUntilIdle()
             repository.popularPages[2] =
                 AppResult.Success(
-                    VideoPage(listOf(3, 4, 5).map { TestVideos.video(id = it) }, page = 2, totalResults = 8000),
+                    VideoPage(listOf(3L, 4L, 5L).map { TestVideos.video(id = it) }, page = 2, totalResults = 8000),
                 )
 
             // When both pages are loaded
@@ -233,7 +235,7 @@ class CatalogPaginationTest {
 
             // Then the repeated video appears once, keeping its first position
             val ids = viewModelState().items.map { it.id }
-            assertEquals(listOf(1, 2, 3, 4, 5), ids)
+            assertEquals(listOf(1L, 2L, 3L, 4L, 5L), ids)
             assertEquals(ids.size, ids.toSet().size)
         }
 

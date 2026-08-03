@@ -2,6 +2,7 @@ package com.sorenson.androidtest.data.repository
 
 import com.sorenson.androidtest.data.remote.PexelsApi
 import com.sorenson.androidtest.data.remote.PexelsErrorMapper
+import com.sorenson.androidtest.data.remote.dto.PexelsPageDto
 import com.sorenson.androidtest.data.remote.mapper.toDomain
 import com.sorenson.androidtest.domain.model.Video
 import com.sorenson.androidtest.domain.model.VideoPage
@@ -23,15 +24,26 @@ class VideoRepositoryImpl(
     override suspend fun popularVideos(
         page: Int,
         perPage: Int,
-    ): AppResult<VideoPage> = TODO("T2 — implemented in the /implement phase")
+    ): AppResult<VideoPage> = request { api.popular(page = page, perPage = perPage).toDomainPage() }
 
     override suspend fun searchVideos(
         query: String,
         page: Int,
         perPage: Int,
-    ): AppResult<VideoPage> = TODO("T2 — implemented in the /implement phase")
+    ): AppResult<VideoPage> = request { api.search(query = query, page = page, perPage = perPage).toDomainPage() }
 
-    override suspend fun video(id: Int): AppResult<Video> = request { api.video(id).toDomain() }
+    /**
+     * `nextPage` is read and discarded on purpose: the live API returns it malformed, with a
+     * duplicated `/v1/v1/` segment, on both endpoints. Paging is driven by the `page` parameter.
+     */
+    private fun PexelsPageDto.toDomainPage(): VideoPage =
+        VideoPage(
+            videos = videos.map { it.toDomain() },
+            page = page,
+            totalResults = totalResults,
+        )
+
+    override suspend fun video(id: Long): AppResult<Video> = request { api.video(id).toDomain() }
 
     private inline fun <T> request(block: () -> T): AppResult<T> =
         try {
@@ -42,11 +54,4 @@ class VideoRepositoryImpl(
         } catch (throwable: Throwable) {
             AppResult.Failure(errorMapper.map(throwable))
         }
-
-    private companion object {
-        const val FIRST_PAGE = 1
-
-        /** Spec 001 loads a single page; paging belongs to spec 002. */
-        const val PAGE_SIZE = 20
-    }
 }

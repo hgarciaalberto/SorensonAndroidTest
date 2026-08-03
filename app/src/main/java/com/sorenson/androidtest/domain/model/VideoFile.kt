@@ -8,7 +8,7 @@ package com.sorenson.androidtest.domain.model
  * than at [quality] alone.
  */
 data class VideoFile(
-    val id: Int,
+    val id: Long,
     val quality: VideoQuality,
     val fileType: String,
     val width: Int,
@@ -21,4 +21,25 @@ data class VideoFile(
 ) {
     /** `"1080x1920"`, the label used wherever a rendition is described. */
     val resolutionLabel: String get() = "${width}x$height"
+
+    /**
+     * Short label for the badge and the quality menu.
+     *
+     * The API returns `quality: null` on plenty of real files — the `ocean` search is full of them —
+     * and rendering the enum name directly put a literal "UNKNOWN" chip on those rows. Falling back
+     * to the resolution is both more accurate and more useful than the tier ever was.
+     */
+    val qualityLabel: String
+        get() =
+            when {
+                quality != VideoQuality.UNKNOWN -> quality.name
+                else ->
+                    when (val shortEdge = minOf(width, height)) {
+                        in 2160..Int.MAX_VALUE -> "4K"
+                        in 1080..2159 -> "1080p"
+                        in 720..1079 -> "720p"
+                        in 1..719 -> "${shortEdge}p"
+                        else -> "SD"
+                    }
+            }
 }

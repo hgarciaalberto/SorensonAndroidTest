@@ -31,14 +31,14 @@ class CatalogSearchTest {
 
     private fun viewModel() = CatalogViewModel(repository = repository, debounceMillis = debounce)
 
-    private fun videos(vararg ids: Int) = ids.map { TestVideos.video(id = it) }
+    private fun videos(vararg ids: Long) = ids.map { TestVideos.video(id = it) }
 
     @Test
     fun `AC-01 typing a word within the debounce window issues exactly one search`() =
         runTest {
             // Given a catalog showing popular videos
-            repository.setPopular(videos(1, 2))
-            repository.setSearch(videos(10))
+            repository.setPopular(videos(1L, 2L))
+            repository.setSearch(videos(10L))
             val viewModel = viewModel()
             advanceUntilIdle()
 
@@ -64,9 +64,9 @@ class CatalogSearchTest {
     fun `AC-02 a search replaces the catalog with its results and reports the query`() =
         runTest {
             // Given popular videos on screen and a search endpoint with three results
-            repository.setPopular(videos(1, 2))
+            repository.setPopular(videos(1L, 2L))
             repository.searchPages[1] =
-                AppResult.Success(VideoPage(videos(10, 11, 12), page = 1, totalResults = 3))
+                AppResult.Success(VideoPage(videos(10L, 11L, 12L), page = 1, totalResults = 3))
             val viewModel = viewModel()
             advanceUntilIdle()
 
@@ -78,7 +78,7 @@ class CatalogSearchTest {
             val state = viewModel.uiState.value
             assertTrue("expected Content but was $state", state is CatalogUiState.Content)
             val content = state as CatalogUiState.Content
-            assertEquals(listOf(10, 11, 12), content.items.map { it.id })
+            assertEquals(listOf(10L, 11L, 12L), content.items.map { it.id })
             assertEquals("nature", content.query)
             assertEquals(1, repository.searchCallCount)
         }
@@ -87,8 +87,8 @@ class CatalogSearchTest {
     fun `AC-03 clearing the query restores the popular catalog`() =
         runTest {
             // Given a catalog showing search results
-            repository.setPopular(videos(1, 2))
-            repository.setSearch(videos(10))
+            repository.setPopular(videos(1L, 2L))
+            repository.setSearch(videos(10L))
             val viewModel = viewModel()
             advanceUntilIdle()
             viewModel.onQueryChange("nature")
@@ -101,7 +101,7 @@ class CatalogSearchTest {
 
             // Then popular is requested again and no extra search was issued for the blank term
             val content = viewModel.uiState.value as CatalogUiState.Content
-            assertEquals(listOf(1, 2), content.items.map { it.id })
+            assertEquals(listOf(1L, 2L), content.items.map { it.id })
             assertEquals("", content.query)
             assertEquals(searchesAfterQuery, repository.searchCallCount)
             assertTrue("popular should have been requested again", repository.popularCallCount >= 2)
@@ -111,7 +111,7 @@ class CatalogSearchTest {
     fun `AC-04 a whitespace only query never reaches the search endpoint`() =
         runTest {
             // Given the popular catalog
-            repository.setPopular(videos(1, 2))
+            repository.setPopular(videos(1L, 2L))
             val viewModel = viewModel()
             advanceUntilIdle()
 
@@ -123,16 +123,16 @@ class CatalogSearchTest {
             // 400 "No query param given", so the app must never send one
             assertEquals(0, repository.searchCallCount)
             val content = viewModel.uiState.value as CatalogUiState.Content
-            assertEquals(listOf(1, 2), content.items.map { it.id })
+            assertEquals(listOf(1L, 2L), content.items.map { it.id })
         }
 
     @Test
     fun `AC-14 changing the query resets paging back to page one`() =
         runTest {
             // Given three pages of popular videos already accumulated
-            repository.popularPages[1] = AppResult.Success(VideoPage(videos(1, 2), page = 1, totalResults = 100))
-            repository.popularPages[2] = AppResult.Success(VideoPage(videos(3, 4), page = 2, totalResults = 100))
-            repository.searchPages[1] = AppResult.Success(VideoPage(videos(10), page = 1, totalResults = 1))
+            repository.popularPages[1] = AppResult.Success(VideoPage(videos(1L, 2L), page = 1, totalResults = 100))
+            repository.popularPages[2] = AppResult.Success(VideoPage(videos(3L, 4L), page = 2, totalResults = 100))
+            repository.searchPages[1] = AppResult.Success(VideoPage(videos(10L), page = 1, totalResults = 1))
             val viewModel = viewModel()
             advanceUntilIdle()
             viewModel.onLoadMore()
@@ -147,7 +147,7 @@ class CatalogSearchTest {
             val firstSearch = repository.requests.first { it.endpoint == RecordedRequest.Endpoint.SEARCH }
             assertEquals(1, firstSearch.page)
             val content = viewModel.uiState.value as CatalogUiState.Content
-            assertEquals(listOf(10), content.items.map { it.id })
+            assertEquals(listOf(10L), content.items.map { it.id })
         }
 
     @Test
@@ -155,7 +155,7 @@ class CatalogSearchTest {
         runTest {
             // Given a search that returns nothing. Defensive: the live Pexels search never actually
             // returns an empty set, it falls back to a fuzzy result set.
-            repository.setPopular(videos(1))
+            repository.setPopular(videos(1L))
             repository.searchPages[1] = AppResult.Success(VideoPage(emptyList(), page = 1, totalResults = 0))
             val viewModel = viewModel()
             advanceUntilIdle()
@@ -176,8 +176,8 @@ class CatalogSearchTest {
     fun `AC-02 every request carries the explicit page size`() =
         runTest {
             // Given the catalog and a search
-            repository.setPopular(videos(1))
-            repository.setSearch(videos(10))
+            repository.setPopular(videos(1L))
+            repository.setSearch(videos(10L))
             val viewModel = CatalogViewModel(repository = repository, debounceMillis = debounce, pageSize = 20)
             advanceUntilIdle()
             viewModel.onQueryChange("nature")

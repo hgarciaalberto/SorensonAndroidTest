@@ -13,6 +13,14 @@ object Fixtures {
     /** Bare video object returned by `GET /v1/videos/videos/6963395` — no wrapper around it. */
     val videoDetail: String get() = read("video_detail.json")
 
+    /**
+     * Real `GET /v1/videos/search?query=ocean` response.
+     *
+     * Kept because it contains a `user.id` of **2148225362**, which is larger than `Int.MAX_VALUE`.
+     * Parsing it into a DTO whose ids are `Int` fails, which is exactly the bug it guards against.
+     */
+    val searchOcean: String get() = read("videos_search_ocean.json")
+
     /** Real 404 body. Note it carries `status` and `code` only: there is no `message` field. */
     val error404: String get() = read("error_404.json")
 

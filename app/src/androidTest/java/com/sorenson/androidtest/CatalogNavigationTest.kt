@@ -9,6 +9,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.sorenson.androidtest.domain.model.Author
 import com.sorenson.androidtest.domain.model.Video
 import com.sorenson.androidtest.domain.model.VideoFile
+import com.sorenson.androidtest.domain.model.VideoPage
 import com.sorenson.androidtest.domain.model.VideoQuality
 import com.sorenson.androidtest.domain.repository.VideoRepository
 import com.sorenson.androidtest.domain.util.AppResult
@@ -124,7 +125,7 @@ class CatalogNavigationTest {
         const val AUTHOR_TWO = "cottonbro studio"
 
         fun videoFile(
-            id: Int,
+            id: Long,
             quality: VideoQuality,
             width: Int,
             height: Int,
@@ -141,34 +142,48 @@ class CatalogNavigationTest {
 
         val videoOne =
             Video(
-                id = 6963395,
+                id = 6963395L,
                 width = 1080,
                 height = 1920,
                 durationSeconds = 7,
                 thumbnailUrl = "https://images.pexels.com/videos/6963395/thumbnail.jpeg",
-                author = Author(3716105, AUTHOR_ONE, "https://www.pexels.com/@cup-of-couple"),
-                files = listOf(videoFile(1, VideoQuality.HD, 1080, 1920), videoFile(2, VideoQuality.SD, 540, 960)),
+                author = Author(3716105L, AUTHOR_ONE, "https://www.pexels.com/@cup-of-couple"),
+                files = listOf(videoFile(1L, VideoQuality.HD, 1080, 1920), videoFile(2L, VideoQuality.SD, 540, 960)),
             )
 
         val videoTwo =
             Video(
-                id = 5386411,
+                id = 5386411L,
                 width = 2160,
                 height = 4096,
                 durationSeconds = 95,
                 thumbnailUrl = "https://images.pexels.com/videos/5386411/thumbnail.jpeg",
-                author = Author(1437723, AUTHOR_TWO, "https://www.pexels.com/@cottonbro"),
-                files = listOf(videoFile(3, VideoQuality.HD, 1080, 2048)),
+                author = Author(1437723L, AUTHOR_TWO, "https://www.pexels.com/@cottonbro"),
+                files = listOf(videoFile(3L, VideoQuality.HD, 1080, 2048)),
             )
 
         val fakeRepositoryModule =
             module {
                 single<VideoRepository> {
                     object : VideoRepository {
-                        override suspend fun popularVideos(): AppResult<List<Video>> =
-                            AppResult.Success(listOf(videoOne, videoTwo))
+                        override suspend fun popularVideos(
+                            page: Int,
+                            perPage: Int,
+                        ): AppResult<VideoPage> =
+                            AppResult.Success(
+                                VideoPage(listOf(videoOne, videoTwo), page = page, totalResults = 2),
+                            )
 
-                        override suspend fun video(id: Int): AppResult<Video> =
+                        override suspend fun searchVideos(
+                            query: String,
+                            page: Int,
+                            perPage: Int,
+                        ): AppResult<VideoPage> =
+                            AppResult.Success(
+                                VideoPage(listOf(videoTwo), page = page, totalResults = 1),
+                            )
+
+                        override suspend fun video(id: Long): AppResult<Video> =
                             AppResult.Success(if (id == videoTwo.id) videoTwo else videoOne)
                     }
                 }

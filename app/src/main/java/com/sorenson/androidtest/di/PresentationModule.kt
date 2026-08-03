@@ -9,7 +9,6 @@ import com.sorenson.androidtest.ui.screens.catalog.CatalogViewModel
 import com.sorenson.androidtest.ui.screens.detail.DetailViewModel
 import org.koin.core.module.dsl.factoryOf
 import org.koin.core.module.dsl.viewModel
-import org.koin.core.module.dsl.viewModelOf
 import org.koin.dsl.module
 
 /**
@@ -27,7 +26,10 @@ val presentationModule =
         // Android implementation of the domain capability port; asks MediaCodecList what this
         // device's H.264 decoders can actually handle before a stream is chosen.
         single<VideoDecoderCapabilities> { AndroidVideoDecoderCapabilities() }
-        viewModelOf(::CatalogViewModel)
+        // Declared explicitly rather than with viewModelOf: the debounce window and page size are a
+        // Long and an Int, which the graph cannot resolve by type. They keep their defaults here and
+        // are overridden only by tests.
+        viewModel { CatalogViewModel(repository = get(), buildPlaybackOptions = get()) }
         viewModel { parameters ->
             DetailViewModel(
                 videoId = parameters.get(),

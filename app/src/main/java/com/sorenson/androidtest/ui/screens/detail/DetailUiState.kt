@@ -18,7 +18,7 @@ sealed interface DetailUiState {
     data object Loading : DetailUiState
 
     data class Content(
-        val videoId: Int,
+        val videoId: Long,
         val authorName: String,
         val authorUrl: String,
         val formattedDuration: String,

@@ -9,7 +9,7 @@ import com.sorenson.androidtest.domain.util.VideoError
  * ViewModel and unit tested there instead of being re-derived on every recomposition.
  */
 data class CatalogItemUi(
-    val id: Int,
+    val id: Long,
     val thumbnailUrl: String,
     val authorName: String,
     val formattedDuration: String,

@@ -45,7 +45,7 @@ class FakeVideoRepository : VideoRepository {
     var videoResult: AppResult<Video> = AppResult.Failure(VideoError.NotFound)
 
     /** Every id passed to [video], in call order — used to prove a retry re-requests the same id. */
-    val requestedVideoIds: MutableList<Int> = mutableListOf()
+    val requestedVideoIds: MutableList<Long> = mutableListOf()
 
     val popularCallCount: Int get() = requests.count { it.endpoint == RecordedRequest.Endpoint.POPULAR }
     val searchCallCount: Int get() = requests.count { it.endpoint == RecordedRequest.Endpoint.SEARCH }
@@ -99,7 +99,7 @@ class FakeVideoRepository : VideoRepository {
         return searchPages[page] ?: defaultPage
     }
 
-    override suspend fun video(id: Int): AppResult<Video> {
+    override suspend fun video(id: Long): AppResult<Video> {
         requestedVideoIds += id
         gate?.await()
         return videoResult

@@ -17,6 +17,6 @@ sealed interface Route {
     /** Detail and playback for a single video. */
     @Serializable
     data class VideoDetail(
-        val videoId: Int,
+        val videoId: Long,
     ) : Route
 }

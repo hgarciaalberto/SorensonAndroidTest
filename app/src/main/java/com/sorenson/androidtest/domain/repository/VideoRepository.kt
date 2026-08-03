@@ -30,5 +30,5 @@ interface VideoRepository {
     ): AppResult<VideoPage>
 
     /** A single video, re-fetched by id so the detail screen owns its own loading and error states. */
-    suspend fun video(id: Int): AppResult<Video>
+    suspend fun video(id: Long): AppResult<Video>
 }
